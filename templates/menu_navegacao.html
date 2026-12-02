@@ -60,12 +60,12 @@
             {% endif %}
         </div>
     </details>
+    {% endif %}
     <div id="validadorPill" class="validador-pill">
         <label class="validador-pill-rotulo" for="preChaveInput">Validador</label>
         <input type="text" id="preChaveInput" class="validador-pill-input" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="000000" autocomplete="off" aria-label="Pré-chave do Validador (6 dígitos)">
         <button type="button" id="validadorSenhaBtn" class="validador-senha-pill" title="Senha do dia — clique para copiar"><span id="senhaHojeValor"></span><span id="validadorSenhaStatus" class="validador-feedback" role="status" aria-live="polite"></span></button>
     </div>
-    {% endif %}
     <div class="menu-direita">
         <a href="{{ atualizar_url or ('?atualizar=1' ~ ('&busca=' ~ busca_termo|urlencode if busca_termo else '') ~ ('&ordem=' ~ ordem_atual|urlencode if ordem_atual else '') ~ ('&filtro=' ~ filtro_status|urlencode if filtro_status else '')) }}" class="btn btn-icone btn-atualizar" title="Atualizar dados do servidor" aria-label="Atualizar dados do servidor">↻</a>
         <button id="theme-toggle" class="theme-toggle" aria-label="Alternar tema" title="Alternar tema claro/escuro">
@@ -93,7 +93,6 @@
         {% endif %}
     </div>
 </nav>
-{% if session.get('logged_in') %}
 <div id="validadorModal" class="app-modal" role="dialog" aria-modal="true" aria-labelledby="validadorModalTitulo" aria-hidden="true">
   <div class="modal-content">
     <div class="modal-header">
@@ -110,4 +109,3 @@
 <script type="module">
 {% include 'partials/validador_script.js' %}
 </script>
-{% endif %}

@@ -144,46 +144,48 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
         for termo in ('configurar_validador', 'modo_validador', 'perm_validador', 'from validador'):
             self.assertNotIn(termo, bancos_fonte)
 
-    def test_anonimo_e_inativo_nao_recebem_pill_nem_logica_js(self):
+    def _assert_validador_presente(self, html):
+        self.assertIn('id="validadorPill"', html)
+        self.assertIn('id="preChaveInput"', html)
+        self.assertIn('maxlength="6"', html)
+        self.assertIn('id="validadorSenhaBtn"', html)
+        self.assertIn('id="senhaHojeValor"', html)
+        self.assertIn('id="validadorModal"', html)
+        self.assertIn('class="app-modal"', html)
+        self.assertIn('id="chaveValor"', html)
+        self.assertIn('id="validadorModalFechar"', html)
+        self.assertIn('<script type="module">', html)
+        self.assertIn('function calcularSenhaDiaria(ano, mes, dia)', html)
+        self.assertNotIn('href="/validador"', html)
+
+    def test_visitante_em_pagina_publica_e_login_ve_validador_sem_controles_restritos(self):
         visitante = self.app.test_client()
         inativo = self._cliente_logado(self.inativo_id, eh_master=False)
+        for perfil, cliente, rota in (
+            ('anonimo', visitante, '/cnpj'),
+            ('anonimo', visitante, '/admin/login'),
+            ('inativo', inativo, '/cnpj'),
+        ):
+            with self.subTest(perfil=perfil, rota=rota):
+                resp = cliente.get(rota)
+                self.assertEqual(resp.status_code, 200)
+                html = resp.text
+                self._assert_validador_presente(html)
+                self.assertNotIn('<summary class="btn">Gerenciar</summary>', html)
+                self.assertNotIn('action="/admin/logout"', html)
+                self.assertNotIn('Meu perfil', html)
+                self.assertIn('href="/admin/login"', html)
 
-        for nome, cliente in (('anonimo', visitante), ('inativo', inativo)):
-            with self.subTest(perfil=nome):
-                html = cliente.get('/cnpj').text
-                for proibido in (
-                    'validadorPill',
-                    'preChaveInput',
-                    'validadorModal',
-                    'senhaHojeValor',
-                    'chaveValor',
-                    'modulo10',
-                    'checksum12',
-                    'gerarChaveCliente',
-                    'calcularSenhaDiaria',
-                    'href="/validador"',
-                ):
-                    self.assertNotIn(proibido, html)
-
-    def test_operador_sem_flags_e_master_recebem_pill_modal_e_js_privado_no_menu(self):
+    def test_operador_sem_flags_e_master_recebem_pill_modal_e_controles_logados(self):
         for uid, is_master in ((self.operador_id, False), (self.master_id, True)):
             with self.subTest(uid=uid, master=is_master):
                 cliente = self._cliente_logado(uid, eh_master=is_master)
                 resp = cliente.get('/cnpj')
                 self.assertEqual(resp.status_code, 200)
                 html = resp.text
-                self.assertIn('id="validadorPill"', html)
-                self.assertIn('id="preChaveInput"', html)
-                self.assertIn('maxlength="6"', html)
-                self.assertIn('id="validadorSenhaBtn"', html)
-                self.assertIn('id="senhaHojeValor"', html)
-                self.assertIn('id="validadorModal"', html)
-                self.assertIn('class="app-modal"', html)
-                self.assertIn('id="chaveValor"', html)
-                self.assertIn('id="validadorModalFechar"', html)
-                self.assertIn('<script type="module">', html)
-                self.assertIn('function calcularSenhaDiaria(ano, mes, dia)', html)
-                self.assertNotIn('href="/validador"', html)
+                self._assert_validador_presente(html)
+                self.assertIn('<summary class="btn">Gerenciar</summary>', html)
+                self.assertIn('action="/admin/logout"', html)
 
         self.assertNotIn('<style>', MENU_PATH.read_text(encoding='utf-8'))
         menu_css = (ROOT_DIR / 'static' / 'menu_navegacao.css').read_text(encoding='utf-8')
