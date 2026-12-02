@@ -14,10 +14,7 @@ from werkzeug.security import generate_password_hash
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 JS_PATH = ROOT_DIR / 'templates' / 'partials' / 'validador_script.js'
-HTML_PATH = ROOT_DIR / 'templates' / 'validador.html'
-PY_PATH = ROOT_DIR / 'validador.py'
-PUBLIC_JS_PATH = ROOT_DIR / 'static' / 'validador.js'
-PUBLIC_CSS_PATH = ROOT_DIR / 'static' / 'validador.css'
+MENU_PATH = ROOT_DIR / 'templates' / 'menu_navegacao.html'
 RUNNER_PATH = ROOT_DIR / 'tests' / 'node_runner_validador.js'
 
 FUNCOES_ORIGINAIS = """function modulo10(str7) {
@@ -60,7 +57,7 @@ function calcularSenhaDiaria(ano, mes, dia) {
 }"""
 
 
-class ValidadorWebIntegrationTest(unittest.TestCase):
+class ValidadorMenuIntegrationTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp_dir = tempfile.TemporaryDirectory()
@@ -128,75 +125,76 @@ class ValidadorWebIntegrationTest(unittest.TestCase):
             sess.update(logged_in=True, user_id=user_id, eh_master=eh_master)
         return cliente
 
-    def test_visitante_anonimo_redirecionado_e_js_privado(self):
+    def test_rota_validador_e_arquivos_antigos_removidos_404(self):
+        self.assertFalse((ROOT_DIR / 'validador.py').exists())
+        self.assertFalse((ROOT_DIR / 'templates' / 'validador.html').exists())
+        self.assertFalse((ROOT_DIR / 'static' / 'validador.js').exists())
+        self.assertFalse((ROOT_DIR / 'static' / 'validador.css').exists())
+
         visitante = self.app.test_client()
-        resp = visitante.get('/validador')
-        self.assertEqual(resp.status_code, 302)
-        location = resp.headers.get('Location', '')
-        self.assertIn('/admin/login', location)
-        self.assertIn('next=/validador', location)
-        self.assertNotIn('calcularSenhaDiaria', resp.text)
+        operador = self._cliente_logado(self.operador_id, eh_master=False)
+        master = self._cliente_logado(self.master_id, eh_master=True)
 
-        self.assertFalse(PUBLIC_JS_PATH.exists(), 'static/validador.js não deve existir publicamente')
-        self.assertFalse(PUBLIC_CSS_PATH.exists(), 'static/validador.css não deve existir (usar visual existente do InfoMonitor)')
-        self.assertEqual(visitante.get('/static/validador.js').status_code, 404)
+        for nome, cliente in (('anonimo', visitante), ('operador', operador), ('master', master)):
+            with self.subTest(perfil=nome):
+                self.assertEqual(cliente.get('/validador').status_code, 404)
+                self.assertEqual(cliente.get('/static/validador.js').status_code, 404)
 
-        resp_menu = visitante.get('/cnpj')
-        self.assertEqual(resp_menu.status_code, 200)
-        self.assertNotIn('href="/validador"', resp_menu.text)
-
-    def test_usuario_inativo_nao_acessa_validador(self):
-        inativo = self._cliente_logado(self.inativo_id, eh_master=False)
-        resp = inativo.get('/validador')
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn('/admin/login', resp.headers.get('Location', ''))
-        self.assertNotIn('calcularSenhaDiaria', resp.text)
-
-    def test_usuario_nao_admin_sem_flags_e_master_recebem_200_e_veem_link_no_menu(self):
         bancos_fonte = (ROOT_DIR / 'bancos.py').read_text(encoding='utf-8')
-        self.assertNotIn('perm_validador', bancos_fonte)
-        self.assertNotIn('perm_validador', self.bancos.PERMISSOES_DISPONIVEIS)
-        self.assertNotIn('perm_validador', self.bancos.HTML_ADMIN)
+        for termo in ('configurar_validador', 'modo_validador', 'perm_validador', 'from validador'):
+            self.assertNotIn(termo, bancos_fonte)
 
+    def test_anonimo_e_inativo_nao_recebem_pill_nem_logica_js(self):
+        visitante = self.app.test_client()
+        inativo = self._cliente_logado(self.inativo_id, eh_master=False)
+
+        for nome, cliente in (('anonimo', visitante), ('inativo', inativo)):
+            with self.subTest(perfil=nome):
+                html = cliente.get('/cnpj').text
+                for proibido in (
+                    'validadorPill',
+                    'preChaveInput',
+                    'validadorModal',
+                    'senhaHojeValor',
+                    'chaveValor',
+                    'modulo10',
+                    'checksum12',
+                    'gerarChaveCliente',
+                    'calcularSenhaDiaria',
+                    'href="/validador"',
+                ):
+                    self.assertNotIn(proibido, html)
+
+    def test_operador_sem_flags_e_master_recebem_pill_modal_e_js_privado_no_menu(self):
         for uid, is_master in ((self.operador_id, False), (self.master_id, True)):
             with self.subTest(uid=uid, master=is_master):
                 cliente = self._cliente_logado(uid, eh_master=is_master)
-
-                resp_menu = cliente.get('/cnpj')
-                self.assertEqual(resp_menu.status_code, 200)
-                self.assertIn('href="/validador"', resp_menu.text)
-
-                resp = cliente.get('/validador')
+                resp = cliente.get('/cnpj')
                 self.assertEqual(resp.status_code, 200)
-                self.assertIn('no-store', resp.headers.get('Cache-Control', ''))
-                self.assertEqual(resp.headers.get('Vary'), 'Cookie')
                 html = resp.text
-                self.assertIn('<title>Validador — InfoMonitor</title>', html)
+                self.assertIn('id="validadorPill"', html)
                 self.assertIn('id="preChaveInput"', html)
-                self.assertIn('id="resultadoChave"', html)
-                self.assertIn('id="dataHoje"', html)
+                self.assertIn('maxlength="6"', html)
+                self.assertIn('id="validadorSenhaBtn"', html)
                 self.assertIn('id="senhaHojeValor"', html)
-                self.assertIn('/static/ui.css', html)
-                self.assertIn('/static/menu_navegacao.css', html)
-                self.assertNotIn('/static/validador.css', html)
-                self.assertNotIn('/static/validador.js', html)
-                self.assertNotIn('alert-success', html)
-                self.assertIn('color: var(--cor-texto)', html)
+                self.assertIn('id="validadorModal"', html)
+                self.assertIn('class="app-modal"', html)
+                self.assertIn('id="chaveValor"', html)
+                self.assertIn('id="validadorModalFechar"', html)
+                self.assertIn('<script type="module">', html)
                 self.assertIn('function calcularSenhaDiaria(ano, mes, dia)', html)
-                self.assertIn('href="/validador"', html)
-                self.assertIn('aria-current="page"', html)
+                self.assertNotIn('href="/validador"', html)
 
-    def test_sem_termos_emojis_botao_gerar_ou_tabela_mensal_herdados(self):
-        menu_text = (ROOT_DIR / 'templates' / 'menu_navegacao.html').read_text(encoding='utf-8')
-        self.assertIn('href="/validador"', menu_text)
-        self.assertNotIn('Info-V', menu_text)
-        self.assertNotIn('Validador Info', menu_text)
-        self.assertNotIn('🛡️', menu_text)
+        self.assertNotIn('<style>', MENU_PATH.read_text(encoding='utf-8'))
+        menu_css = (ROOT_DIR / 'static' / 'menu_navegacao.css').read_text(encoding='utf-8')
+        self.assertIn('.validador-pill', menu_css)
+        self.assertIn('.validador-senha-pill.copiado #senhaHojeValor', menu_css)
+        self.assertIn('transition-property: opacity;', menu_css)
 
-        emoji_re = re.compile(r'[\U0001F300-\U0001FAFF\u2600-\u27BF]')
-        for path in (PY_PATH, HTML_PATH, JS_PATH):
-            conteudo = path.read_text(encoding='utf-8')
-            self.assertFalse(emoji_re.search(conteudo), f'Emoji encontrado em {path.name}')
+    def test_sem_termos_herdados_botao_gerar_ou_tabela_mensal(self):
+        menu_text = MENU_PATH.read_text(encoding='utf-8')
+        js_text = JS_PATH.read_text(encoding='utf-8')
+        for conteudo in (menu_text, js_text):
             for termo_proibido in (
                 'Info-V',
                 'Validador Info',
@@ -206,13 +204,12 @@ class ValidadorWebIntegrationTest(unittest.TestCase):
                 'mesSelect',
                 'anoSelect',
                 'tabelaCorpo',
-                'Pré-Chave do Cliente',
-                'Senha de Acesso ao Retaguarda',
-                'Chave para passar ao cliente',
+                'alert-success',
+                'perm_validador',
             ):
-                self.assertNotIn(termo_proibido, conteudo, f'Termo herdado {termo_proibido!r} em {path.name}')
+                self.assertNotIn(termo_proibido, conteudo)
 
-    def test_quatro_funcoes_exatas_e_contrato_input_node(self):
+    def test_quatro_funcoes_exatas_e_contrato_node(self):
         js_text = JS_PATH.read_text(encoding='utf-8')
         self.assertTrue(js_text.startswith(FUNCOES_ORIGINAIS), 'As 4 funções originais devem permanecer idênticas')
 

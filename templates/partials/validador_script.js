@@ -37,18 +37,26 @@ function calcularSenhaDiaria(ano, mes, dia) {
   }
 }
 
-function iniciarValidador() {
+function iniciarValidadorMenu() {
   if (typeof document === 'undefined') return;
 
   const preInput = document.getElementById('preChaveInput');
-  const resultadoChave = document.getElementById('resultadoChave');
+  const modal = document.getElementById('validadorModal');
+  const btnFechar = document.getElementById('validadorModalFechar');
   const chaveValor = document.getElementById('chaveValor');
-  const dataHoje = document.getElementById('dataHoje');
+  const preResumo = document.getElementById('validadorPreResumo');
+  const copiaStatus = document.getElementById('validadorCopiaStatus');
+  const senhaBtn = document.getElementById('validadorSenhaBtn');
   const senhaHojeValor = document.getElementById('senhaHojeValor');
-  const copiarSenha = document.getElementById('copiarSenha');
-  const copiarChave = document.getElementById('copiarChave');
+  const senhaStatus = document.getElementById('validadorSenhaStatus');
 
-  if (!preInput || !resultadoChave || !chaveValor || !dataHoje || !senhaHojeValor) return;
+  if (!preInput || !modal || !btnFechar || !chaveValor || !senhaHojeValor) return;
+  if (modal.dataset && modal.dataset.validadorInit === '1') return;
+  if (modal.dataset) modal.dataset.validadorInit = '1';
+
+  if (document.body && modal.parentElement !== document.body) {
+    document.body.appendChild(modal);
+  }
 
   let dataAtiva = '';
 
@@ -61,30 +69,11 @@ function iniciarValidador() {
     const ano = agora.getFullYear();
     const mes = agora.getMonth() + 1;
     const dia = agora.getDate();
-    const mesTexto = String(mes).padStart(2, '0');
-    const diaTexto = String(dia).padStart(2, '0');
-
-    dataHoje.dateTime = `${ano}-${mesTexto}-${diaTexto}`;
-    dataHoje.textContent = `${diaTexto}/${mesTexto}/${ano}`;
     senhaHojeValor.textContent = String(calcularSenhaDiaria(ano, mes, dia));
   }
 
-  function aoDigitarPreChave() {
-    const digitos = preInput.value.replace(/\D/g, '').slice(0, 6);
-    preInput.value = digitos;
-
-    if (digitos.length === 6) {
-      chaveValor.textContent = gerarChaveCliente(digitos);
-      resultadoChave.hidden = false;
-    } else {
-      chaveValor.textContent = '';
-      resultadoChave.hidden = true;
-    }
-  }
-
-  async function copiarTextoBotao(botao, origem) {
-    const texto = origem.textContent;
-    if (!texto) return;
+  async function copiarTextoComFallback(texto, origem) {
+    if (!texto) return false;
 
     let copiado = false;
     if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
@@ -124,7 +113,7 @@ function iniciarValidador() {
       }
     }
 
-    if (!copiado && typeof window !== 'undefined' && typeof window.getSelection === 'function' && typeof document !== 'undefined' && typeof document.createRange === 'function') {
+    if (!copiado && origem && typeof window !== 'undefined' && typeof window.getSelection === 'function' && typeof document !== 'undefined' && typeof document.createRange === 'function') {
       const sel = window.getSelection();
       if (sel) {
         const range = document.createRange();
@@ -134,34 +123,132 @@ function iniciarValidador() {
       }
     }
 
-    const original = botao.dataset?.rotuloOriginal || botao.textContent;
-    if (botao.dataset) {
-      botao.dataset.rotuloOriginal = original;
-    }
-    if (botao._timerCopia) {
-      clearTimeout(botao._timerCopia);
-    }
-    botao.textContent = copiado ? 'Copiado' : 'Use Ctrl+C';
-    botao._timerCopia = setTimeout(() => {
-      botao.textContent = original;
-      delete botao._timerCopia;
-    }, copiado ? 1800 : 2500);
+    return copiado;
   }
 
-  preInput.addEventListener('input', aoDigitarPreChave);
+  function mostrarFeedback(alvo, texto, duracao, container) {
+    if (!alvo) return;
+    if (alvo._timerCopia) {
+      clearTimeout(alvo._timerCopia);
+    }
+    alvo.textContent = texto;
+    if (container) {
+      container.classList.add('copiado');
+    }
+    if (duracao > 0) {
+      alvo._timerCopia = setTimeout(() => {
+        alvo.textContent = '';
+        if (container) {
+          container.classList.remove('copiado');
+        }
+        delete alvo._timerCopia;
+      }, duracao);
+    }
+  }
 
-  if (copiarSenha) {
-    copiarSenha.addEventListener('click', () => {
+  function modalAberto() {
+    return modal.classList.contains('active');
+  }
+
+  function abrirModalValidador(preChave) {
+    chaveValor.textContent = gerarChaveCliente(preChave);
+    if (preResumo) preResumo.textContent = preChave;
+    if (copiaStatus) {
+      if (copiaStatus._timerCopia) {
+        clearTimeout(copiaStatus._timerCopia);
+        delete copiaStatus._timerCopia;
+      }
+      copiaStatus.textContent = 'Clique na chave para copiar';
+    }
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    chaveValor.focus();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        if (modalAberto() && document.activeElement !== chaveValor && document.activeElement !== btnFechar) {
+          chaveValor.focus();
+        }
+      });
+    }
+  }
+
+  function fecharModalValidador({ limparEntrada = true, restaurarFoco = true } = {}) {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    chaveValor.textContent = '';
+    if (preResumo) preResumo.textContent = '';
+    if (copiaStatus) {
+      if (copiaStatus._timerCopia) {
+        clearTimeout(copiaStatus._timerCopia);
+        delete copiaStatus._timerCopia;
+      }
+      copiaStatus.textContent = '';
+    }
+    if (limparEntrada) {
+      preInput.value = '';
+    }
+    if (restaurarFoco) {
+      preInput.focus();
+    }
+  }
+
+  preInput.addEventListener('input', () => {
+    const digitos = preInput.value.replace(/\D/g, '').slice(0, 6);
+    preInput.value = digitos;
+
+    if (digitos.length === 6) {
+      abrirModalValidador(digitos);
+    } else if (modalAberto()) {
+      fecharModalValidador({ limparEntrada: false, restaurarFoco: false });
+    }
+  });
+
+  chaveValor.addEventListener('click', async () => {
+    const chave = chaveValor.textContent;
+    if (!chave) return;
+    const copiado = await copiarTextoComFallback(chave, chaveValor);
+    mostrarFeedback(copiaStatus, copiado ? 'Copiada' : 'Use Ctrl+C', copiado ? 1800 : 2500);
+  });
+
+  if (senhaBtn) {
+    senhaBtn.addEventListener('click', async () => {
       atualizarSenhaDia();
-      copiarTextoBotao(copiarSenha, senhaHojeValor);
+      const senha = senhaHojeValor.textContent;
+      const copiado = await copiarTextoComFallback(senha, senhaHojeValor);
+      mostrarFeedback(senhaStatus, copiado ? 'Copiada' : 'Ctrl+C', copiado ? 1800 : 2500, senhaBtn);
     });
   }
 
-  if (copiarChave) {
-    copiarChave.addEventListener('click', () => {
-      copiarTextoBotao(copiarChave, chaveValor);
-    });
-  }
+  btnFechar.addEventListener('click', () => {
+    fecharModalValidador();
+  });
+
+  modal.addEventListener('click', (evento) => {
+    if (evento.target === modal) {
+      fecharModalValidador();
+    }
+  });
+
+  const focaveisModal = [btnFechar, chaveValor];
+  document.addEventListener('keydown', (evento) => {
+    if (!modalAberto()) return;
+    if (evento.key === 'Escape') {
+      evento.preventDefault();
+      fecharModalValidador();
+      return;
+    }
+    if (evento.key === 'Tab') {
+      const idx = focaveisModal.indexOf(document.activeElement);
+      evento.preventDefault();
+      if (evento.shiftKey) {
+        const anterior = idx <= 0 ? focaveisModal[focaveisModal.length - 1] : focaveisModal[idx - 1];
+        anterior.focus();
+      } else {
+        const proximo = idx === -1 || idx >= focaveisModal.length - 1 ? focaveisModal[0] : focaveisModal[idx + 1];
+        proximo.focus();
+      }
+    }
+  });
 
   if (typeof window !== 'undefined') {
     window.addEventListener('focus', atualizarSenhaDia);
@@ -173,9 +260,9 @@ function iniciarValidador() {
 
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', iniciarValidador);
+    document.addEventListener('DOMContentLoaded', iniciarValidadorMenu);
   } else {
-    iniciarValidador();
+    iniciarValidadorMenu();
   }
 }
 
@@ -185,6 +272,6 @@ if (typeof module !== 'undefined' && module.exports) {
     checksum12,
     gerarChaveCliente,
     calcularSenhaDiaria,
-    iniciarValidador,
+    iniciarValidadorMenu,
   };
 }

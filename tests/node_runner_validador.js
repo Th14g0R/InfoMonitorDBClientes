@@ -62,51 +62,64 @@ for (const pre of ['000000', '001234', '100000', '133427', '123456', '999999']) 
   }
 }
 
-// 2. Contrato de input automático no 6º dígito, zero inicial preservado e limpeza ao reduzir
+// 2. Contrato de pill no menu + modal padrão InfoMonitor (geração, foco, fechamento, cópia)
 function createEl(tag = 'div') {
   const listeners = {};
   const attrs = {};
-  return {
+  const classes = new Set();
+  const el = {
     tagName: tag.toUpperCase(),
     textContent: '',
     value: '',
-    hidden: false,
-    dateTime: '',
     dataset: {},
     style: {},
+    parentElement: null,
+    focusedCount: 0,
+    classList: {
+      add(c) { classes.add(c); },
+      remove(c) { classes.delete(c); },
+      contains(c) { return classes.has(c); },
+    },
     setAttribute(k, v) { attrs[k] = String(v); },
     getAttribute(k) { return attrs[k]; },
-    focus() {},
+    focus() { el.focusedCount += 1; docRef.activeElement = el; },
     select() {},
     setSelectionRange() {},
-    appendChild() {},
+    appendChild(child) { child.parentElement = el; return child; },
     remove() {},
     addEventListener(type, fn) {
       listeners[type] = listeners[type] || [];
       listeners[type].push(fn);
     },
     dispatch(type, extra = {}) {
-      const ev = Object.assign({ preventDefault() {}, target: this }, extra);
+      const ev = Object.assign({ preventDefault() {}, target: el }, extra);
       for (const fn of listeners[type] || []) fn(ev);
       return ev;
     },
   };
+  let docRef = { activeElement: null };
+  el._bindDoc = (d) => { docRef = d; };
+  return el;
 }
 
 function buildHarness({ fakeNow = new Date(2026, 11, 2, 10, 0, 0), hasClipboard = true, execCopyOk = false } = {}) {
+  const body = createEl('body');
+  const nav = createEl('nav');
   const elements = {
     preChaveInput: createEl('input'),
-    resultadoChave: createEl('div'),
-    chaveValor: createEl('div'),
-    dataHoje: createEl('time'),
-    senhaHojeValor: createEl('div'),
-    copiarSenha: createEl('button'),
-    copiarChave: createEl('button'),
+    validadorModal: createEl('div'),
+    validadorModalFechar: createEl('button'),
+    chaveValor: createEl('button'),
+    validadorPreResumo: createEl('strong'),
+    validadorCopiaStatus: createEl('div'),
+    validadorSenhaBtn: createEl('button'),
+    senhaHojeValor: createEl('span'),
+    validadorSenhaStatus: createEl('span'),
   };
-  elements.resultadoChave.hidden = true;
-  elements.copiarSenha.textContent = 'Copiar';
-  elements.copiarChave.textContent = 'Copiar';
+  elements.validadorModal.setAttribute('aria-hidden', 'true');
+  elements.validadorModal.parentElement = nav;
 
+  const docListeners = {};
   const winListeners = {};
   let currentNow = fakeNow;
   function FakeDate(...args) {
@@ -115,7 +128,36 @@ function buildHarness({ fakeNow = new Date(2026, 11, 2, 10, 0, 0), hasClipboard 
   }
   FakeDate.now = () => currentNow.getTime();
 
+  let copiedViaFallback = null;
   let selectionCalled = false;
+  const documentMock = {
+    readyState: 'complete',
+    activeElement: elements.preChaveInput,
+    body,
+    getElementById: (id) => elements[id] || null,
+    createElement: (tag) => {
+      const created = createEl(tag);
+      created._bindDoc(documentMock);
+      if (tag === 'textarea') {
+        created._isCopyTemp = true;
+        documentMock._lastTextarea = created;
+      }
+      return created;
+    },
+    createRange: () => ({ selectNodeContents: () => {} }),
+    execCommand: (cmd) => {
+      if (cmd === 'copy' && documentMock._lastTextarea) {
+        copiedViaFallback = documentMock._lastTextarea.value;
+      }
+      return execCopyOk;
+    },
+    addEventListener: (t, fn) => {
+      docListeners[t] = docListeners[t] || [];
+      docListeners[t].push(fn);
+    },
+  };
+  Object.values(elements).forEach((el) => el._bindDoc(documentMock));
+
   const sandbox = {
     Date: FakeDate,
     setInterval: () => 1,
@@ -132,91 +174,129 @@ function buildHarness({ fakeNow = new Date(2026, 11, 2, 10, 0, 0), hasClipboard 
       }),
     },
     navigator: hasClipboard ? { clipboard: { writeText: () => Promise.resolve() } } : {},
-    document: {
-      readyState: 'complete',
-      activeElement: elements.preChaveInput,
-      body: createEl('body'),
-      getElementById: (id) => elements[id] || null,
-      createElement: (tag) => createEl(tag),
-      createRange: () => ({ selectNodeContents: () => {} }),
-      execCommand: () => execCopyOk,
-      addEventListener: () => {},
-    },
+    document: documentMock,
   };
   vm.runInNewContext(code, sandbox);
+
   return {
     elements,
+    documentMock,
     winListeners,
+    dispatchDoc: (type, ev = {}) => {
+      const event = Object.assign({ preventDefault() {} }, ev);
+      for (const fn of docListeners[type] || []) fn(event);
+    },
     setNow: (d) => { currentNow = d; },
+    getCopiedFallback: () => copiedViaFallback,
     wasSelected: () => selectionCalled,
   };
 }
 
 async function runDomTests() {
   const h = buildHarness();
-  const { elements } = h;
+  const { elements, documentMock } = h;
 
-  // Render inicial da senha do dia
-  assert.strictEqual(elements.dataHoje.dateTime, '2026-12-02');
-  assert.strictEqual(elements.dataHoje.textContent, '02/12/2026');
+  // Modal movido para body e senha do dia preenchida
+  assert.strictEqual(elements.validadorModal.parentElement, documentMock.body);
   assert.strictEqual(elements.senhaHojeValor.textContent, String(calcularSenhaDiaria(2026, 12, 2)));
-  assert.strictEqual(elements.resultadoChave.hidden, true);
+  assert.strictEqual(elements.validadorModal.classList.contains('active'), false);
+  assert.strictEqual(elements.validadorModal.getAttribute('aria-hidden'), 'true');
 
-  // Menos de 6 dígitos com zero inicial e caracteres inválidos: filtra e não gera
+  // Menos de 6 dígitos com zero inicial: não abre modal
   elements.preChaveInput.value = '00a1b2';
   elements.preChaveInput.dispatch('input');
   assert.strictEqual(elements.preChaveInput.value, '0012');
-  assert.strictEqual(elements.resultadoChave.hidden, true);
-  assert.strictEqual(elements.chaveValor.textContent, '');
+  assert.strictEqual(elements.validadorModal.classList.contains('active'), false);
 
-  // 6º dígito no evento input gera automaticamente preservando zeros iniciais
+  // 6º dígito abre modal automaticamente, gera chave preservando zero inicial e foca chaveValor
   elements.preChaveInput.value = '001234';
   elements.preChaveInput.dispatch('input');
-  assert.strictEqual(elements.preChaveInput.value, '001234');
-  assert.strictEqual(elements.resultadoChave.hidden, false);
-  const chaveZeroInicial = elements.chaveValor.textContent;
-  assert.match(chaveZeroInicial, /^00123495\d{5}$/);
-  assert.strictEqual(Number(chaveZeroInicial[12]), checksum12(chaveZeroInicial.slice(0, 12)));
+  assert.strictEqual(elements.validadorModal.classList.contains('active'), true);
+  assert.strictEqual(elements.validadorModal.getAttribute('aria-hidden'), 'false');
+  assert.strictEqual(elements.validadorPreResumo.textContent, '001234');
+  assert.strictEqual(documentMock.activeElement, elements.chaveValor);
+  const chave = elements.chaveValor.textContent;
+  assert.match(chave, /^00123495\d{5}$/);
+  assert.strictEqual(Number(chave[12]), checksum12(chave.slice(0, 12)));
 
-  // Ao reduzir entrada para < 6 dígitos, limpa o resultado
-  elements.preChaveInput.value = '00123';
-  elements.preChaveInput.dispatch('input');
-  assert.strictEqual(elements.resultadoChave.hidden, true);
+  // Tab e Shift+Tab circulam entre X (#validadorModalFechar) e #chaveValor enquanto modal aberto
+  h.dispatchDoc('keydown', { key: 'Tab', shiftKey: false });
+  assert.strictEqual(documentMock.activeElement, elements.validadorModalFechar);
+  h.dispatchDoc('keydown', { key: 'Tab', shiftKey: false });
+  assert.strictEqual(documentMock.activeElement, elements.chaveValor);
+  h.dispatchDoc('keydown', { key: 'Tab', shiftKey: true });
+  assert.strictEqual(documentMock.activeElement, elements.validadorModalFechar);
+  h.dispatchDoc('keydown', { key: 'Tab', shiftKey: true });
+  assert.strictEqual(documentMock.activeElement, elements.chaveValor);
+
+  // Clique na chave copia e mostra feedback "Copiada"
+  elements.chaveValor.dispatch('click');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.strictEqual(elements.validadorCopiaStatus.textContent, 'Copiada');
+
+  // Fechar via botão X limpa entrada e resultado e devolve foco ao input
+  elements.validadorModalFechar.dispatch('click');
+  assert.strictEqual(elements.validadorModal.classList.contains('active'), false);
+  assert.strictEqual(elements.validadorModal.getAttribute('aria-hidden'), 'true');
+  assert.strictEqual(elements.preChaveInput.value, '');
   assert.strictEqual(elements.chaveValor.textContent, '');
+  assert.strictEqual(elements.validadorCopiaStatus.textContent, '');
+  assert.strictEqual(documentMock.activeElement, elements.preChaveInput);
 
-  // Ao colar mais de 6 dígitos, limita a 6 e gera automaticamente
-  elements.preChaveInput.value = '133427999';
+  // Abrir novamente e fechar via Esc
+  elements.preChaveInput.value = '133427';
   elements.preChaveInput.dispatch('input');
-  assert.strictEqual(elements.preChaveInput.value, '133427');
-  assert.strictEqual(elements.resultadoChave.hidden, false);
-  const chavePadrao = elements.chaveValor.textContent;
-  assert.match(chavePadrao, /^13342791\d{5}$/);
-  assert.strictEqual(Number(chavePadrao[12]), checksum12(chavePadrao.slice(0, 12)));
+  assert.strictEqual(elements.validadorModal.classList.contains('active'), true);
+  h.dispatchDoc('keydown', { key: 'Escape' });
+  assert.strictEqual(elements.validadorModal.classList.contains('active'), false);
+  assert.strictEqual(elements.preChaveInput.value, '');
+  assert.strictEqual(elements.chaveValor.textContent, '');
+  assert.strictEqual(documentMock.activeElement, elements.preChaveInput);
 
-  // Cópia com clipboard disponível
-  elements.copiarChave.dispatch('click');
+  // Abrir novamente e fechar via clique fora (backdrop do modal)
+  elements.preChaveInput.value = '999999';
+  elements.preChaveInput.dispatch('input');
+  assert.strictEqual(elements.validadorModal.classList.contains('active'), true);
+  elements.validadorModal.dispatch('click', { target: elements.validadorModal });
+  assert.strictEqual(elements.validadorModal.classList.contains('active'), false);
+  assert.strictEqual(elements.preChaveInput.value, '');
+  assert.strictEqual(elements.chaveValor.textContent, '');
+  assert.strictEqual(documentMock.activeElement, elements.preChaveInput);
+
+  // Cópia da senha do dia pelo pill sobrepõe no mesmo espaço (.copiado)
+  elements.validadorSenhaBtn.dispatch('click');
   await new Promise((r) => setTimeout(r, 0));
-  assert.strictEqual(elements.copiarChave.textContent, 'Copiado');
+  assert.strictEqual(elements.validadorSenhaStatus.textContent, 'Copiada');
+  assert.strictEqual(elements.validadorSenhaBtn.classList.contains('copiado'), true);
 
-  // Cópia em contexto HTTP sem navigator.clipboard (fallback execCommand OK)
-  const hHttpOk = buildHarness({ hasClipboard: false, execCopyOk: true });
-  hHttpOk.elements.copiarSenha.dispatch('click');
+  // Contexto HTTP sem navigator.clipboard (fallback execCommand OK)
+  const hHttp = buildHarness({ hasClipboard: false, execCopyOk: true });
+  hHttp.elements.preChaveInput.value = '133427';
+  hHttp.elements.preChaveInput.dispatch('input');
+  const chaveHttp = hHttp.elements.chaveValor.textContent;
+  hHttp.elements.chaveValor.dispatch('click');
   await new Promise((r) => setTimeout(r, 0));
-  assert.strictEqual(hHttpOk.elements.copiarSenha.textContent, 'Copiado');
+  assert.strictEqual(hHttp.getCopiedFallback(), chaveHttp);
+  assert.strictEqual(hHttp.elements.validadorCopiaStatus.textContent, 'Copiada');
 
-  // Cópia em contexto HTTP sem navigator.clipboard e sem execCommand (feedback + seleção)
-  const hHttpFail = buildHarness({ hasClipboard: false, execCopyOk: false });
-  hHttpFail.elements.copiarSenha.dispatch('click');
+  hHttp.elements.validadorSenhaBtn.dispatch('click');
   await new Promise((r) => setTimeout(r, 0));
-  assert.strictEqual(hHttpFail.elements.copiarSenha.textContent, 'Use Ctrl+C');
-  assert.strictEqual(hHttpFail.wasSelected(), true);
+  assert.strictEqual(hHttp.getCopiedFallback(), String(calcularSenhaDiaria(2026, 12, 2)));
+  assert.strictEqual(hHttp.elements.validadorSenhaStatus.textContent, 'Copiada');
 
-  // Virada de dia opcional
+  // Contexto HTTP com falha também no execCommand (feedback + seleção)
+  const hFail = buildHarness({ hasClipboard: false, execCopyOk: false });
+  hFail.elements.preChaveInput.value = '133427';
+  hFail.elements.preChaveInput.dispatch('input');
+  hFail.elements.chaveValor.dispatch('click');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.strictEqual(hFail.elements.validadorCopiaStatus.textContent, 'Use Ctrl+C');
+  assert.strictEqual(hFail.wasSelected(), true);
+
+  // Virada de dia atualiza senha do dia
   h.setNow(new Date(2026, 11, 3, 0, 1, 0));
   for (const fn of h.winListeners.focus || []) fn();
-  assert.strictEqual(elements.dataHoje.dateTime, '2026-12-03');
-  assert.strictEqual(elements.dataHoje.textContent, '03/12/2026');
-  assert.strictEqual(elements.senhaHojeValor.textContent, String(calcularSenhaDiaria(2026, 12, 3)));
+  assert.strictEqual(h.elements.senhaHojeValor.textContent, String(calcularSenhaDiaria(2026, 12, 3)));
 
   console.log('OK');
 }

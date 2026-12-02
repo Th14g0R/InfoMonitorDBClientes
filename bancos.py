@@ -28,7 +28,6 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import urllib.request
 import urllib.error
 from certificados import configurar_certificados
-from validador import configurar_validador
 from backups import (
     interpretar_status_backups,
     analisar_status_para_alerta,
@@ -155,7 +154,6 @@ def inject_contexto_global_menu():
         'modo_inativos': False,
         'modo_orfaos': False,
         'modo_historico': False,
-        'modo_validador': False,
         'filtro_status': None,
         'busca_termo': '',
         'ordem_atual': '',
@@ -1082,7 +1080,6 @@ scheduler.add_job(
     coalesce=True
 )
 configurar_certificados(bancos_bp, get_db_connection, tem_permissao, scheduler)
-configurar_validador(bancos_bp)
 try:
     from agentes_npx import configurar_agentes
     configurar_agentes(bancos_bp, get_db_connection, tem_permissao)

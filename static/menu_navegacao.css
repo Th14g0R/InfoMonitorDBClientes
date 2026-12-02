@@ -211,3 +211,128 @@ a.btn.menu-conta svg.icone-perfil {
     max-width: 65px;
   }
 }
+
+/* Pill e modal do Validador no menu (renderizados apenas para usuários logados) */
+.validador-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  min-height: 40px;
+  padding: 3px var(--space-2, 8px);
+  border: 1px solid var(--cor-borda, #e2e8f0);
+  border-radius: var(--raio-lg, 8px);
+  background: var(--cor-superficie, #ffffff);
+  color: var(--cor-texto, #1e293b);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.validador-pill-rotulo {
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: 600;
+  color: var(--cor-texto-suave, #475569);
+  white-space: nowrap;
+}
+
+.validador-pill-input {
+  width: 74px;
+  height: 30px;
+  padding: 2px 6px;
+  border: 1px solid var(--cor-borda-forte, #cbd5e1);
+  border-radius: var(--raio-md, 6px);
+  background: var(--cor-fundo, #f8fafc);
+  color: var(--cor-texto, #1e293b);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.validador-pill-input:focus-visible {
+  outline: none;
+  border-color: var(--cor-primaria, #2563eb);
+  box-shadow: var(--shadow-focus, 0 0 0 3px rgba(37, 99, 235, 0.3));
+}
+
+.validador-senha-pill {
+  display: inline-grid;
+  place-items: center;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--cor-borda, #e2e8f0);
+  border-radius: var(--raio-md, 6px);
+  background: var(--cor-fundo, #f8fafc);
+  color: var(--cor-texto-suave, #475569);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.validador-senha-pill > span {
+  grid-area: 1 / 1;
+}
+
+.validador-senha-pill.copiado #senhaHojeValor {
+  visibility: hidden;
+}
+
+.validador-senha-pill:hover {
+  background: var(--cor-superficie-hover, #f1f5f9);
+  color: var(--cor-texto, #1e293b);
+  border-color: var(--cor-borda-forte, #cbd5e1);
+}
+
+.validador-senha-pill:focus-visible,
+.validador-chave-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus, 0 0 0 3px rgba(37, 99, 235, 0.3));
+}
+
+.validador-feedback {
+  font-family: var(--font-sans, sans-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cor-primaria, #2563eb);
+  pointer-events: none;
+}
+
+.validador-feedback:empty {
+  visibility: hidden;
+}
+
+#validadorModal {
+  transition-property: opacity;
+}
+
+#validadorModal .modal-content {
+  max-width: 380px;
+  border-radius: var(--raio-lg, 8px);
+  overflow: hidden;
+}
+
+.validador-chave-btn {
+  width: 100%;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 1px solid var(--cor-borda-forte, #cbd5e1);
+  border-radius: var(--raio-md, 6px);
+  background: var(--cor-fundo, #f8fafc);
+  color: var(--cor-texto, #1e293b);
+  font-family: var(--font-mono, monospace);
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  text-align: center;
+  cursor: pointer;
+}
+
+.validador-chave-btn:hover {
+  background: var(--cor-superficie-hover, #f1f5f9);
+  border-color: var(--cor-primaria, #2563eb);
+}
