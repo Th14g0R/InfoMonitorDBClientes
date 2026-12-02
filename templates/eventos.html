@@ -29,7 +29,7 @@
         <label class="form-label evento-campo-fim">Fim<input type="time" name="hora_fim" class="form-control"></label>
         <label class="form-label evento-observacao">Observação<textarea name="observacao" maxlength="1000" rows="2" class="form-control"></textarea></label>
         <button class="btn btn-primary evento-submit">Adicionar evento</button>
-        <div id="evento-ajuda-tipo" class="text-muted evento-ajuda" style="grid-column: 1 / -1; font-size: 0.8rem; margin-top: -4px;">
+        <div id="evento-ajuda-tipo" class="text-muted evento-ajuda" style="grid-column: 1 / -1; font-size: var(--font-size-sm); line-height: 1.45;">
             ℹ️ <strong>Comum / Informativo:</strong> Não altera a grade de atendimento da equipe.
         </div>
     </form>
@@ -63,8 +63,8 @@
         <div class="evento-conteudo">
         <section class="evento-coluna-dados">
             {% if evento.estado == 'hoje' %}<span class="evento-status">Evento de hoje</span>{% elif evento.estado == 'vespera' %}<span class="evento-status">Amanhã</span>{% endif %}
-            <div class="evento-detalhes">{% if evento.local %}<span>📍 {{ evento.local }}</span>{% endif %}{% if evento.hora_inicio %}<span>🕒 {{ evento.hora_inicio }}–{{ evento.hora_fim }}</span>{% endif %}</div>
-            {% if evento.observacao %}<p class="evento-observacao-texto">{{ evento.observacao }}</p>{% else %}<p class="text-muted">Sem observações.</p>{% endif %}
+            <div class="evento-detalhes" style="font-variant-numeric: tabular-nums; overflow-wrap: anywhere;">{% if evento.local %}<span>📍 {{ evento.local }}</span>{% endif %}{% if evento.hora_inicio %}<span>🕒 {{ evento.hora_inicio }}–{{ evento.hora_fim }}</span>{% endif %}</div>
+            {% if evento.observacao %}<p class="evento-observacao-texto" style="overflow-wrap: anywhere;">{{ evento.observacao }}</p>{% else %}<p class="text-muted">Sem observações.</p>{% endif %}
             {% if evento.tipo == 'feriado_sem_expediente' %}
                 <p class="evento-aviso-folga">🏖️ Folga geral para toda a equipe. Cobertura zerada neste dia.</p>
             {% elif evento.tipo == 'feriado_escala_reduzida' %}

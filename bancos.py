@@ -28,6 +28,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import urllib.request
 import urllib.error
 from certificados import configurar_certificados
+from validador import configurar_validador
 from backups import (
     interpretar_status_backups,
     analisar_status_para_alerta,
@@ -154,6 +155,7 @@ def inject_contexto_global_menu():
         'modo_inativos': False,
         'modo_orfaos': False,
         'modo_historico': False,
+        'modo_validador': False,
         'filtro_status': None,
         'busca_termo': '',
         'ordem_atual': '',
@@ -1080,6 +1082,7 @@ scheduler.add_job(
     coalesce=True
 )
 configurar_certificados(bancos_bp, get_db_connection, tem_permissao, scheduler)
+configurar_validador(bancos_bp)
 try:
     from agentes_npx import configurar_agentes
     configurar_agentes(bancos_bp, get_db_connection, tem_permissao)
@@ -6638,9 +6641,12 @@ HTML_BACKUPS_FTP = """
         .topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
         .topo h2 { margin: 0; }
         .btn { padding: 8px 14px; background: var(--cor-superficie); color: var(--cor-texto); border: 1px solid var(--cor-borda); border-radius: var(--raio); cursor: pointer; font-weight: 600; text-decoration: none; font-size: 0.85em; display: inline-flex; align-items: center; gap: 6px; }
-        .btn:hover { background: #f1f5f9; }
+        .btn:hover { background: var(--cor-superficie-hover, #f1f5f9); }
         .btn-disparo { background: var(--cor-primaria); color: #ffffff; border-color: var(--cor-primaria); }
-        .btn-disparo:hover { background: #1d4ed8; }
+        .btn-disparo:hover { background: var(--cor-primaria-escura, #1d4ed8); }
+        /* ui.css zera o padding do body; restaura o respiro da página sem dobrar o do menu. */
+        html body { padding: 20px; }
+        html body > .navegacao-servidores { padding-inline: 0; }
         .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
         .stat-card { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: var(--raio); padding: 16px 22px; min-width: 150px; flex: 1; }
         .stat-card .valor { font-size: 2em; font-weight: 700; }
@@ -6656,17 +6662,17 @@ HTML_BACKUPS_FTP = """
         .card-cliente.status-OK { border-left-color: var(--cor-sucesso); }
         .card-cliente.status-ATRASADO { border-left-color: var(--cor-aviso); }
         .card-cliente.status-SEM_ARQUIVO, .card-cliente.status-ERRO { border-left-color: var(--cor-perigo); }
-        .card-cliente.critico { border-left: 5px solid var(--cor-perigo); background: #fffdf5; box-shadow: 0 0 0 1px #fed7aa; }
+        .card-cliente.critico { border-left: 5px solid var(--cor-perigo); background: var(--cor-perigo-bg, #fef2f2); box-shadow: 0 0 0 1px var(--cor-perigo-borda, #fecaca); }
         .card-cliente .alias { font-weight: 700; word-break: break-word; }
         .card-cliente .info { font-size: 0.8em; color: var(--cor-texto-suave); margin-top: 4px; }
         .badge-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72em; font-weight: 700; margin-top: 6px; }
-        .badge-OK { background: #f0fdf4; color: #166534; }
-        .badge-ATRASADO { background: #fffbeb; color: #92400e; }
-        .badge-SEM_ARQUIVO, .badge-ERRO { background: #fef2f2; color: #991b1b; }
-        .badge-CRITICO { background: #fee2e2; color: #991b1b; font-weight: 800; border: 1px solid #fecaca; }
+        .badge-OK { background: var(--cor-sucesso-bg, #f0fdf4); color: var(--cor-sucesso, #166534); }
+        .badge-ATRASADO { background: var(--cor-aviso-bg, #fffbeb); color: var(--cor-aviso, #92400e); }
+        .badge-SEM_ARQUIVO, .badge-ERRO { background: var(--cor-perigo-bg, #fef2f2); color: var(--cor-perigo, #991b1b); }
+        .badge-CRITICO { background: var(--cor-perigo-bg, #fee2e2); color: var(--cor-perigo, #991b1b); font-weight: 800; border: 1px solid var(--cor-perigo-borda, #fecaca); }
         .rodape-info { color: var(--cor-texto-suave); font-size: 0.85em; margin-top: 20px; }
-        .alerta-erro { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px 18px; border-radius: var(--raio); margin-bottom: 18px; }
-        .alerta-sucesso { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; padding: 14px 18px; border-radius: var(--raio); margin-bottom: 18px; }
+        .alerta-erro { background: var(--cor-perigo-bg, #fef2f2); border: 1px solid var(--cor-perigo-borda, #fecaca); color: var(--cor-perigo, #991b1b); padding: 14px 18px; border-radius: var(--raio); margin-bottom: 18px; }
+        .alerta-sucesso { background: var(--cor-sucesso-bg, #f0fdf4); border: 1px solid var(--cor-sucesso-borda, #bbf7d0); color: var(--cor-sucesso, #166534); padding: 14px 18px; border-radius: var(--raio); margin-bottom: 18px; }
 
         /* Card do Marcador de E-mail Diário */
         .card-alerta-email { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: var(--raio); padding: 16px 20px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
@@ -6674,9 +6680,9 @@ HTML_BACKUPS_FTP = """
         .alerta-email-info { display: flex; align-items: center; gap: 12px; }
         .icone-email { font-size: 1.8em; }
         .badge-marcador { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.78em; font-weight: 700; }
-        .badge-marcador-sucesso { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
-        .badge-marcador-aviso { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-        .badge-marcador-info { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+        .badge-marcador-sucesso { background: var(--cor-sucesso-bg, #dcfce7); color: var(--cor-sucesso, #15803d); border: 1px solid var(--cor-sucesso-borda, #bbf7d0); }
+        .badge-marcador-aviso { background: var(--cor-aviso-bg, #fef3c7); color: var(--cor-aviso, #92400e); border: 1px solid var(--cor-aviso-borda, #fde68a); }
+        .badge-marcador-info { background: var(--cor-superficie-hover, #f1f5f9); color: var(--cor-texto-suave, #475569); border: 1px solid var(--cor-borda-forte, #cbd5e1); }
 
         /* Bloco de Histórico */
         .bloco-historico { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: var(--raio); padding: 18px 20px; margin-top: 26px; }

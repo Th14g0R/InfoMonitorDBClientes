@@ -2,7 +2,7 @@
 <div id="modal-backups-ftp-admin" class="ftp-admin-modal-overlay" style="display: none;" aria-hidden="true" role="dialog" aria-labelledby="ftp-modal-titulo">
     <div class="ftp-admin-modal-card">
         <div class="ftp-admin-modal-header">
-            <h3 id="ftp-modal-titulo" style="margin: 0; font-size: 1.15em; display: flex; align-items: center; gap: 8px;">
+            <h3 id="ftp-modal-titulo" style="margin: 0; font-size: 1.15em; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;">
                 ⚙ Rotinas de Backup — <span id="ftp-modal-alias" style="color: var(--cor-primaria, #2563eb);"></span>
             </h3>
             <button type="button" class="ftp-admin-btn-close" id="btn-fechar-modal-ftp" aria-label="Fechar painel">&times;</button>
@@ -11,7 +11,7 @@
         <!-- Seletor de Clientes (União do Feed + Banco SQLite) para Master navegar livremente -->
         <div id="ftp-seletor-cliente-bloco" style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px; padding: 6px 10px; background: var(--cor-fundo, #f8fafc); border: 1px solid var(--cor-borda, #e2e8f0); border-radius: 6px; flex-wrap: wrap;">
             <label for="ftp-select-cliente" style="font-size: 0.82em; font-weight: 600; color: var(--cor-texto-suave, #64748b);">Cliente:</label>
-            <select id="ftp-select-cliente" class="ftp-input" style="flex: 1; min-width: 180px; padding: 4px 8px; font-size: 0.88em;"></select>
+            <select id="ftp-select-cliente" class="ftp-input" style="flex: 1 1 180px; min-width: 0; padding: 8px 10px;"></select>
             <button type="button" class="btn btn-sm" id="btn-novo-cliente-manual" title="Cadastrar rotina para outro cliente digitando o alias">➕ Outro Alias</button>
         </div>
 
@@ -19,7 +19,7 @@
 
         <!-- Visão 1: Listagem de Rotinas do Cliente -->
         <div id="ftp-visao-rotinas">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: 12px;">
                 <span style="font-size: 0.88em; color: var(--cor-texto-suave, #64748b);">Processos e credenciais configurados para este cliente:</span>
                 <button type="button" class="btn btn-sm btn-disparo" id="btn-criar-nova-rotina">
                     ➕ Nova Rotina

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Validador — InfoMonitor</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <script>
+    try {
+      var t = localStorage.getItem('infomonitor-theme');
+      document.documentElement.setAttribute('data-theme', t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/static/ui.css?v=menu-20261023-1">
+  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
+  <script src="/static/csrf.js"></script>
+  <script src="/static/ui.js?v=menu-20261023-1" defer></script>
+</head>
+<body>
+  <header class="container-sm" style="margin-top: 16px; padding: 0 var(--space-4);">
+    {% include 'menu_navegacao.html' %}
+  </header>
+
+  <main id="conteudo-principal" class="container-sm" style="margin-top: 16px; margin-bottom: 32px; padding: 0 var(--space-4);">
+    <div class="nav-bar">
+      <h1 style="margin: 0; font-size: clamp(1.25rem, 3vw, 1.5rem); font-weight: 700;">Validador</h1>
+    </div>
+
+    <section class="card" aria-labelledby="titulo-senha-dia">
+      <div class="d-flex justify-between align-center flex-wrap gap-2" style="margin-bottom: var(--space-3);">
+        <h2 id="titulo-senha-dia" style="margin: 0; font-size: var(--font-size-lg);">Senha do dia</h2>
+        <time id="dataHoje" class="badge badge-info" style="font-variant-numeric: tabular-nums;"></time>
+      </div>
+      <div class="info-box info-box-primary d-flex justify-between align-center flex-wrap gap-3">
+        <div id="senhaHojeValor" style="font-family: var(--font-mono); font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; user-select: all;"></div>
+        <button id="copiarSenha" type="button" class="btn btn-secondary btn-sm">Copiar</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="titulo-chave-liberacao">
+      <h2 id="titulo-chave-liberacao" style="margin: 0 0 var(--space-3); font-size: var(--font-size-lg);">Chave de liberação</h2>
+      <div class="d-flex flex-column gap-2" style="max-width: 320px;">
+        <label for="preChaveInput" class="form-label" style="margin-bottom: 0;">Código de 6 dígitos</label>
+        <input
+          type="text"
+          id="preChaveInput"
+          class="form-control"
+          maxlength="6"
+          inputmode="numeric"
+          pattern="[0-9]{6}"
+          placeholder="000000"
+          autocomplete="off"
+          autofocus
+          style="font-family: var(--font-mono); font-size: 1.2rem; font-variant-numeric: tabular-nums; letter-spacing: 0.14em;"
+        >
+      </div>
+
+      <div id="resultadoChave" class="info-box info-box-primary" style="margin-top: var(--space-4); color: var(--cor-texto);" hidden>
+        <div class="d-flex justify-between align-center flex-wrap gap-3">
+          <div>
+            <div class="text-muted" style="font-size: var(--font-size-xs); font-weight: 600;">Resultado</div>
+            <div id="chaveValor" style="font-family: var(--font-mono); font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; color: var(--cor-texto); user-select: all;"></div>
+          </div>
+          <button id="copiarChave" type="button" class="btn btn-secondary btn-sm">Copiar</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+{% include 'partials/validador_script.js' %}
+  </script>
+</body>
+</html>

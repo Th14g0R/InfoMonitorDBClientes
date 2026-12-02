@@ -480,7 +480,20 @@ tr:hover { background-color: var(--cor-superficie-hover); }
 .menu-acoes { position: relative; }
 .menu-acoes summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--raio-sm); transition: background-color var(--transition-fast), color var(--transition-fast); }
 .menu-acoes summary::-webkit-details-marker { display: none; }
-.menu-acoes summary::after { content: '⌄'; color: var(--cor-texto-suave); font-size: var(--font-size-xs); }
+/* Chevron desenhado em CSS (o glifo '⌄' ficava abaixo da linha de base do rótulo). */
+.menu-acoes summary::after {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin: 0 var(--space-1) 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.55;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--transition-normal);
+}
+.menu-acoes[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
 .menu-acoes[open] summary { background: var(--cor-primaria-clara); color: var(--cor-primaria-escura); }
 .menu-painel {
   position: absolute;
@@ -530,10 +543,10 @@ tr:hover { background-color: var(--cor-superficie-hover); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-full);
+  border-radius: var(--raio-md);
   background: var(--cor-superficie);
   color: var(--cor-texto);
   cursor: pointer;
@@ -572,10 +585,11 @@ tr:hover { background-color: var(--cor-superficie-hover); }
   animation: toast-in var(--transition-normal) ease-out;
 }
 @keyframes toast-in { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
-.toast-success { border-left: 4px solid var(--cor-sucesso); }
-.toast-warning { border-left: 4px solid var(--cor-aviso); }
-.toast-danger { border-left: 4px solid var(--cor-perigo); }
-.toast-info { border-left: 4px solid var(--cor-primaria); }
+/* Estado pelo contorno e fundo tingidos inteiros, sem faixa lateral. */
+.toast-success { background: var(--cor-sucesso-bg); border-color: var(--cor-sucesso-borda); }
+.toast-warning { background: var(--cor-aviso-bg); border-color: var(--cor-aviso-borda); }
+.toast-danger { background: var(--cor-perigo-bg); border-color: var(--cor-perigo-borda); }
+.toast-info { background: var(--cor-primaria-clara); border-color: var(--cor-primaria); }
 .toast-close { margin-left: auto; background: none; border: none; color: var(--cor-texto-suave); cursor: pointer; padding: var(--space-1); line-height: 1; }
 .toast-close:hover { color: var(--cor-texto); }
 
@@ -1966,3 +1980,69 @@ h4[style*="d35400"] {
   margin-top: 0;
 }
 
+
+/* ==========================================================================
+   PASSE VISUAL 2026-12 (interface-design + Impeccable polish)
+   Somente apresentação: nenhum seletor de comportamento, ID ou rota alterado.
+   ========================================================================== */
+
+/* Superfícies do navegador temadas pela paleta */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+::selection { background: var(--cor-primaria-clara); color: var(--cor-primaria-escura); }
+[data-theme="dark"] ::selection { background: var(--cor-primaria-escura); color: #ffffff; }
+input, textarea { caret-color: var(--cor-primaria); }
+input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--cor-primaria); }
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li, .alert, .alert-box, .info-box { text-wrap: pretty; }
+td, th, .badge, .valor, .total-box, .slot-qtd, .tabular { font-variant-numeric: tabular-nums; }
+a { text-underline-offset: 0.18em; }
+
+/* Estados de botão: pressionado e desabilitado */
+.btn { transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast); }
+.btn:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.97); }
+.btn:disabled,
+.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+/* Escala de sábado no tema escuro: o título sobre o verde usava --cor-texto-invertido
+   (escuro no tema escuro) e ficava ilegível; o quadro de impressão tinha fundo branco fixo. */
+[data-theme="dark"] .pdf-header.tema-verde { color: #ffffff; }
+[data-theme="dark"] body:not(.is-exporting) #area-impressao-escala { background: var(--cor-superficie) !important; }
+
+/* Selo "Backups FTP: N OK" da página principal: a classe era usada no módulo mas nunca
+   definida, então aparecia como link azul cru (ilegível no tema escuro). */
+.alert-btn-success { background: var(--cor-sucesso-bg); border: 1px solid var(--cor-sucesso-borda); color: var(--cor-sucesso); }
+.alert-btn-success:hover { border-color: var(--cor-sucesso); }
+
+/* Página principal no tema escuro */
+[data-theme="dark"] .search-input { background: var(--cor-superficie-hover); border-color: var(--cor-borda-forte); color: var(--cor-texto); }
+[data-theme="dark"] .search-input::placeholder { color: var(--cor-texto-suave); }
+/* Data de criação: cor fixa #34495e no atributo style ficava quase invisível no escuro. */
+[data-theme="dark"] span.fw-semibold[style*="34495e"] { color: var(--cor-texto-suave) !important; }
+/* Selo "sem loja" (badge bg-warning): fundo chapado com texto claro tinha contraste baixo
+   nos dois temas; passa a chip tingido como os demais selos de estado. */
+.badge.bg-warning { background-color: var(--cor-aviso-bg); color: var(--cor-aviso); border: 1px solid var(--cor-aviso-borda); }
+
+/* Cabeçalho da escala no mobile: empilha data e título em vez de quebrar o título palavra a palavra.
+   Não afeta a exportação em PDF (.is-exporting). */
+@media (max-width: 700px) {
+  body:not(.is-exporting) .pdf-header { flex-direction: column; gap: var(--space-2); text-align: center; padding: var(--space-3) var(--space-4); }
+}
+
+/* Atalhos de seção (Horários) no mobile: faixa rolável em vez de 8 botões de largura total. */
+@media (max-width: 700px) {
+  div:has(> a.btn[href^="#secao-"]) {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  div:has(> a.btn[href^="#secao-"]) > * { flex: 0 0 auto; }
+  div:has(> a.btn[href^="#secao-"]) > a.btn { width: auto; }
+}
+
+/* Movimento reduzido: mantém cor/opacidade, remove deslocamentos */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .menu-acoes summary::after { transition: none; }
+  .btn:active:not(:disabled):not([aria-disabled="true"]) { transform: none; }
+}

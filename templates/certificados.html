@@ -40,7 +40,7 @@
 
       {% if pode_editar %}
       <div class="info-box info-box-primary d-flex flex-wrap justify-between items-center gap-3" style="margin-top: var(--space-3); margin-bottom: var(--space-4);">
-        <form method="post" action="/admin/certificados/adicionar" class="d-flex gap-2 align-center flex-wrap" style="flex: 1; min-width: 0;">
+        <form method="post" action="/admin/certificados/adicionar" class="d-flex gap-2 align-center flex-wrap" style="flex: 1 1 320px; min-width: 0;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label for="dominio" class="form-label" style="font-weight: 600;">Novo subdomínio:</label>
           <input id="dominio" name="dominio" maxlength="253" placeholder="app.infobrasilsistemas.com.br ou api.iprojectti.com.br" required class="form-control" style="min-width: 0; flex: 1 1 180px; width: auto;">
@@ -54,7 +54,7 @@
       {% endif %}
 
       <div class="tabela-wrap" style="overflow-x: auto; margin-top: var(--space-3);">
-        <table class="table table-striped" style="width: 100%; border-collapse: collapse;">
+        <table class="table table-striped" style="width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;">
           <thead>
             <tr>
               {% for chave, titulo in colunas.items() %}
@@ -175,7 +175,7 @@
         </p>
       </div>
       <div class="tabela-wrap" style="overflow-x: auto; margin-top: var(--space-3);">
-        <table class="table table-striped" style="width: 100%; border-collapse: collapse;">
+        <table class="table table-striped" style="width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;">
           <thead>
             <tr>
               <th scope="col" style="padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--cor-borda); background: var(--cor-fundo); text-align: left;">Data</th>

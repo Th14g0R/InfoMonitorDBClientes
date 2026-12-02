@@ -35,6 +35,7 @@
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid var(--cor-borda, #e2e8f0);
+    gap: var(--space-3, 12px);
     padding-bottom: 12px;
     margin-bottom: 16px;
 }
@@ -48,7 +49,8 @@
     line-height: 1;
     padding: 4px 8px;
     min-width: 32px;
-    min-height: 32px;
+    min-height: 36px;
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -59,14 +61,18 @@
     color: var(--cor-perigo, #dc2626);
     background-color: var(--cor-superficie-hover, #f1f5f9);
 }
-.ftp-admin-btn-close:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
+.ftp-admin-modal-card :is(button, input, select, textarea, a):focus-visible {
+    outline: 2px solid var(--cor-primaria, #2563eb);
+    outline-offset: 2px;
+}
+.ftp-admin-modal-header h3 {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .ftp-form-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
 @media (max-width: 580px) {
@@ -160,6 +166,13 @@
     }
 }
 
+@media (max-width: 600px) {
+    .ftp-card-rotina {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
 .ftp-codigo-pre {
     background: #0f172a;
     color: #e2e8f0;
@@ -182,7 +195,7 @@
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-    background: #f8fafc;
+    background: var(--cor-fundo, #f8fafc);
     border: 1px solid var(--cor-borda, #e2e8f0);
     border-radius: 6px;
     padding: 6px 8px;
@@ -215,7 +228,7 @@
 /* Grid de Detalhes da Rotina no Card */
 .ftp-rotina-detalhes-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
     gap: 8px 14px;
     margin: 10px 0;
     font-size: 0.84em;

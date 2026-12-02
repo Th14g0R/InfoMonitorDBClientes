@@ -28,8 +28,8 @@ def erro_interno(e):
         <title>Erro de Processamento - InfoMonitor</title>
         <link rel="stylesheet" href="/static/ui.css">
         <style>
-            .erro-box { max-width: 580px; margin: 80px auto; padding: 32px; text-align: center; background: var(--cor-superficie, #fff); border-radius: 12px; border: 1px solid var(--cor-borda, #ddd); box-shadow: 0 4px 16px rgba(0,0,0,0.08); font-family: inherit; }
-            .erro-box h1 { font-size: 1.8rem; color: #dc3545; margin-bottom: 12px; }
+            .erro-box { max-width: 580px; width: calc(100% - 32px); margin: 80px auto; padding: 32px; text-align: center; background: var(--cor-superficie, #fff); border-radius: 12px; border: 1px solid var(--cor-borda, #ddd); box-shadow: var(--shadow-md, 0 4px 12px rgba(15,23,42,0.08)); font-family: inherit; }
+            .erro-box h1 { font-size: 1.6rem; line-height: 1.25; color: var(--cor-perigo, #dc2626); margin: 0 0 12px; text-wrap: balance; }
             .erro-box p { font-size: 0.95rem; color: var(--cor-texto, #333); margin-bottom: 24px; line-height: 1.5; }
             .erro-acoes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
         </style>
@@ -60,8 +60,8 @@ def nao_encontrado(e):
         <title>Página Não Encontrada - InfoMonitor</title>
         <link rel="stylesheet" href="/static/ui.css">
         <style>
-            .erro-box { max-width: 540px; margin: 80px auto; padding: 32px; text-align: center; background: var(--cor-superficie, #fff); border-radius: 12px; border: 1px solid var(--cor-borda, #ddd); box-shadow: 0 4px 16px rgba(0,0,0,0.08); font-family: inherit; }
-            .erro-box h1 { font-size: 1.8rem; color: #ffc107; margin-bottom: 12px; }
+            .erro-box { max-width: 540px; width: calc(100% - 32px); margin: 80px auto; padding: 32px; text-align: center; background: var(--cor-superficie, #fff); border-radius: 12px; border: 1px solid var(--cor-borda, #ddd); box-shadow: var(--shadow-md, 0 4px 12px rgba(15,23,42,0.08)); font-family: inherit; }
+            .erro-box h1 { font-size: 1.6rem; line-height: 1.25; color: var(--cor-aviso, #b45309); margin: 0 0 12px; text-wrap: balance; }
             .erro-box p { font-size: 0.95rem; color: var(--cor-texto, #333); margin-bottom: 24px; }
         </style>
     </head>

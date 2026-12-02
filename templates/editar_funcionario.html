@@ -16,9 +16,9 @@
     {% include 'menu_navegacao.html' %}
 </header>
 <main id="conteudo-principal" class="container-sm" style="margin-top: 16px; margin-bottom: 32px; padding: 0 var(--space-4);">
-    <div class="nav-bar">
+    <div class="nav-bar" style="flex-wrap: wrap; gap: var(--space-3);">
         <div class="d-flex align-center gap-2">
-            <h2 style="margin: 0; font-size: var(--font-size-lg);">✏️ Editar Funcionário</h2>
+            <h2 style="margin: 0; font-size: clamp(1.25rem, 3vw, 1.5rem); font-weight: 750;">✏️ Editar Funcionário</h2>
         </div>
         <div>
             <a href="/horarios#secao-equipe" class="btn btn-secondary">⬅️ Voltar aos Horários</a>
@@ -28,9 +28,9 @@
         <p class="text-muted" style="margin-bottom: var(--space-4);">Altere a equipe, jornada e participação aos sábados e domingos do colaborador.</p>
         <form action="{{ url_for('horarios.salvar_funcionario') }}" method="POST" enctype="multipart/form-data" class="form-grid">
             {% include 'campos_funcionario.html' %}
-            <div class="acoes" style="grid-column: 1 / -1; margin-top: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3);">
+            <div class="acoes" style="grid-column: 1 / -1; margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--cor-borda); display: flex; flex-direction: column; gap: var(--space-3);">
                 <p class="text-muted" style="font-size: var(--font-size-xs); margin: 0;">As escalas já registradas são preservadas. Revise as datas futuras se a disponibilidade mudar.</p>
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2" style="flex-wrap: wrap;">
                     <button type="submit" class="btn btn-primary">Salvar alterações</button>
                     <a href="/horarios#secao-equipe" class="btn btn-secondary">Cancelar</a>
                 </div>

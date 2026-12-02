@@ -47,6 +47,12 @@
   box-shadow: var(--shadow-focus, 0 0 0 3px rgba(37, 99, 235, 0.3));
 }
 
+/* Páginas que incluem o menu direto no <body> (login, backups FTP, admin):
+   sem esse respiro a barra encostava na borda da janela. */
+body > .navegacao-servidores {
+  padding-inline: var(--space-5, 20px);
+}
+
 /* Grupo direito agrupado (Atualizar | Tema | Conta) */
 .menu-direita {
   display: flex;
@@ -169,8 +175,25 @@ a.btn.menu-conta svg.icone-perfil {
   a.btn.menu-conta {
     width: auto !important;
   }
+  /* Seletor ocupa a linha inteira (antes truncava "Selecione um s…" em 140px). */
   .seletor-servidor select {
-    max-width: 140px;
+    width: 100%;
+    max-width: none;
+  }
+  /* Botões e menus dividem as linhas por igual em vez de deixar sobras irregulares. */
+  .navegacao-servidores > .btn,
+  .navegacao-servidores > details.menu-acoes {
+    flex: 1 1 auto;
+  }
+  .navegacao-servidores > details.menu-acoes > summary.btn {
+    width: 100% !important;
+    justify-content: center;
+  }
+  .navegacao-servidores > .btn {
+    justify-content: center;
+  }
+  body > .navegacao-servidores {
+    padding-inline: var(--space-4, 16px);
   }
 
   /* O1: Wrapper com rolagem horizontal apenas em mobile <= 700px para preservar sticky desktop */
@@ -183,9 +206,6 @@ a.btn.menu-conta svg.icone-perfil {
 }
 
 @media (max-width: 360px) {
-  .seletor-servidor select {
-    max-width: 110px;
-  }
   .navegacao-servidores .menu-conta .nome-conta,
   .menu-conta .nome-conta {
     max-width: 65px;
