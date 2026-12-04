@@ -28,6 +28,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import urllib.request
 import urllib.error
 from certificados import configurar_certificados
+from escala_trabalho import configurar_escala
 from backups import (
     interpretar_status_backups,
     analisar_status_para_alerta,
@@ -98,6 +99,8 @@ PAGINAS_PUBLICAS = {
     'bancos.admin_login', 'bancos.esqueci_senha', 'bancos.admin_register',
     'bancos.redefinir_senha_token', 'bancos.certificados', 'bancos.consulta_cnpj',
     'bancos.rota_relatorio_clientes_lojas', 'bancos.agentes', 'bancos.agentes_dados',
+    # Escala de Trabalho: leitura pública; o PUT (bancos.api_escala_salvar) exige login.
+    'bancos.escala', 'bancos.api_escala', 'bancos.api_feriados',
 }
 
 
@@ -154,6 +157,7 @@ def inject_contexto_global_menu():
         'modo_inativos': False,
         'modo_orfaos': False,
         'modo_historico': False,
+        'modo_escala': False,
         'filtro_status': None,
         'busca_termo': '',
         'ordem_atual': '',
@@ -1080,6 +1084,7 @@ scheduler.add_job(
     coalesce=True
 )
 configurar_certificados(bancos_bp, get_db_connection, tem_permissao, scheduler)
+configurar_escala(bancos_bp, tem_permissao)
 try:
     from agentes_npx import configurar_agentes
     configurar_agentes(bancos_bp, get_db_connection, tem_permissao)
