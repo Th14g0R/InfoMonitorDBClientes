@@ -2,6 +2,9 @@
 
 ## Não lançado
 
+- escala: nova página `/escala` (botão "📋 Escala" no menu) com a escala de trabalho 5x2 do suporte: calendário, por colaborador, quem trabalha, feriados e eventos e ajustes; leitura pública e edição para Master e quem tem a permissão "Horários";
+- escala: estado salvo no servidor (`GET`/`PUT /api/escala`, CSRF, conflito 409 quando outra pessoa salvou antes) em `DATA_DIR/escala_trabalho.db`, com as últimas 20 versões (`python escala_trabalho.py --listar` / `--restaurar <id>`);
+- escala: feriados nacionais por `/api/feriados/<ano>` (BrasilAPI consultada pelo servidor, cache de 30 dias, calendário offline como reserva);
 - agentes: novo painel `/agentes` com os agentes do call center por fila (API Beatrix/NPX), atualizado a cada 5 s por um coletor em segundo plano; cores por situação (livre, recebendo, em ligação, pausa, offline), número da ligação ativa, pausa presa destacada, 1 ou 2 colunas, tema claro/escuro e tela cheia sem controles;
 - agentes: visitantes e usuários sem permissão veem o layout definido pelo administrador, sem ações; quem tem a nova permissão "Agentes" (ou é Master) organiza grupos e ordenação (salvos no `sistema.db` para todos) e pode tirar pausa, transferir de fila, mudar prioridade e deslogar, com CSRF e auditoria;
 - agentes: inclui sessões abertas há vários dias (varredura de 30 dias) e transfere incluindo na fila nova antes de remover da antiga; transferir/prioridade dependem de `NPX_FILAS_IDS`;
