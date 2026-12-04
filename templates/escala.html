@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Escala de Trabalho — InfoMonitor</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <script>
+    try {
+      var t = localStorage.getItem('infomonitor-theme');
+      document.documentElement.setAttribute('data-theme', t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/static/ui.css?v=menu-20261023-1">
+  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
+  <link rel="stylesheet" href="/static/escala.css?v=escala-20261204-1">
+  <script src="/static/csrf.js"></script>
+  <script src="/static/ui.js?v=menu-20261023-1" defer></script>
+  <script src="/static/escala.js?v=escala-20261204-1" defer></script>
+</head>
+<body>
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
+  <header class="topo-site-escala">
+    {% include 'menu_navegacao.html' %}
+  </header>
+  <div class="escala-app">
+    <div id="app" data-pode-editar="{{ '1' if pode_editar_escala else '0' }}"><p style="padding:20px">Carregando escala…</p></div>
+    <script type="application/json" id="estado">{{ estado_padrao|tojson }}</script>
+    <div class="modal-fundo" id="modal" hidden><div class="modal card" role="dialog" aria-modal="true" id="modal-corpo"></div></div>
+  </div>
+</body>
+</html>

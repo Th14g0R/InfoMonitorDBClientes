@@ -1,0 +1,169 @@
+/* Escala de Trabalho — só o que é específico da escala.
+   Botões, cards, header-info, cores base e tema vêm do ui.css.
+   Tudo fica sob .escala-app para não vazar para o menu nem para outras páginas. */
+:root {
+  --verde: #16a34a; --verde-fundo: #f0fdf4;
+  --amarela: #f59e0b; --amarela-fundo: #fefce8;
+  --sab-verde-bg: #dcfce7; --sab-verde-tx: #166534;
+  --sab-amarela-bg: #fef3c7; --sab-amarela-tx: #92400e;
+  --domingo: #ffedd5; --domingo-texto: #9a3412;
+  --esc-th: #f8fafc; --esc-mes-bg: #e0e7ff; --esc-mes-tx: #3730a3;
+  --esc-ok-bg: #f0fdf4; --esc-ok-bd: #bbf7d0; --esc-ok-tx: #166534;
+  --esc-at-bg: #fffbeb; --esc-at-bd: #fde68a; --esc-at-tx: #92400e;
+  --esc-cr-bg: #fef2f2; --esc-cr-bd: #fecaca; --esc-cr-tx: #991b1b;
+  --esc-in-bg: #eff6ff; --esc-in-bd: #bfdbfe; --esc-in-tx: #1e40af;
+}
+[data-theme="dark"] {
+  --verde-fundo: #12291c; --amarela-fundo: #2b2710;
+  --sab-verde-bg: #173a25; --sab-verde-tx: #86efac;
+  --sab-amarela-bg: #3a3015; --sab-amarela-tx: #fcd34d;
+  --domingo: #3a2614; --domingo-texto: #fdba74;
+  --esc-th: #172033; --esc-mes-bg: #1e1b4b; --esc-mes-tx: #c7d2fe;
+  --esc-ok-bg: #12291c; --esc-ok-bd: #166534; --esc-ok-tx: #86efac;
+  --esc-at-bg: #2d2310; --esc-at-bd: #92400e; --esc-at-tx: #fcd34d;
+  --esc-cr-bg: #2d1414; --esc-cr-bd: #991b1b; --esc-cr-tx: #fca5a5;
+  --esc-in-bg: #172554; --esc-in-bd: #1e40af; --esc-in-tx: #93c5fd;
+}
+
+.topo-site-escala { padding: 12px 20px 0; }
+
+.escala-app, .escala-app * { box-sizing: border-box; min-width: 0; }
+.escala-app button, .escala-app input, .escala-app select, .escala-app textarea { font: inherit; color: inherit; }
+
+/* Topo da escala (abaixo do menu do site) */
+.escala-app .topo-fixo { background: var(--cor-fundo); padding: 12px 20px 10px; border-bottom: 1px solid var(--cor-borda); z-index: 50; }
+@media (min-width: 900px) { .escala-app .topo-fixo { position: sticky; top: 0; } }
+.escala-app .linha-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.escala-app .topo-fixo h2 { margin: 0; font-weight: 700; font-size: clamp(1.2rem, 2.5vw, 1.45rem); }
+.escala-app .search-input { padding: 8px 12px; font-size: 16px; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); width: 240px; background: var(--cor-superficie); }
+.escala-app .search-input:focus, .escala-app input:focus, .escala-app select:focus, .escala-app textarea:focus { border-color: var(--cor-primaria); outline: 2px solid color-mix(in srgb, var(--cor-primaria) 30%, transparent); }
+.escala-app .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+.escala-app .btn.ativo { background: var(--cor-primaria); color: var(--cor-texto-invertido); border-color: var(--cor-primaria); }
+.escala-app .btn[disabled] { opacity: .45; cursor: default; }
+.escala-app .btn-perigo { color: var(--cor-perigo); }
+.escala-app .btn-mini { min-height: 28px; padding: 3px 9px; font-size: .78em; }
+.escala-app .header-info { gap: 10px; flex-wrap: wrap; }
+.escala-app .header-info h3 { font-size: 1.05em; }
+
+.escala-app .box { padding: 6px 12px; border-radius: var(--raio-md); font-size: .88em; font-weight: 600; border: 1px solid; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+.escala-app .box-ok { background: var(--esc-ok-bg); border-color: var(--esc-ok-bd); color: var(--esc-ok-tx); }
+.escala-app .box-atencao { background: var(--esc-at-bg); border-color: var(--esc-at-bd); color: var(--esc-at-tx); }
+.escala-app .box-critico { background: var(--esc-cr-bg); border-color: var(--esc-cr-bd); color: var(--esc-cr-tx); cursor: pointer; }
+.escala-app .box-info { background: var(--esc-in-bg); border-color: var(--esc-in-bd); color: var(--esc-in-tx); }
+
+/* Conteúdo */
+.escala-app .container { padding: 15px 20px 30px; }
+.escala-app .card h3 { margin: 0 0 12px; font-size: 1.05em; }
+.escala-app .card h4 { margin: 16px 0 8px; font-size: .95em; }
+.escala-app .dica { color: var(--cor-texto-suave); font-size: .85em; margin: 0 0 12px; }
+.escala-app .scroll { overflow: auto; max-height: 72vh; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); }
+.escala-app table { width: 100%; border-collapse: collapse; }
+.escala-app th, .escala-app td { border: 1px solid var(--cor-borda); padding: 8px 10px; text-align: left; vertical-align: top; }
+.escala-app th { position: sticky; top: 0; background: var(--esc-th); font-weight: 600; z-index: 2; white-space: nowrap; }
+
+/* Calendário */
+.escala-app .cal { min-width: 820px; table-layout: fixed; }
+.escala-app .cal th:first-child, .escala-app .cal td.sem { width: 54px; text-align: center; }
+.escala-app .cal td { height: 74px; background: var(--cor-superficie); }
+.escala-app .cal tr.mes td { height: auto; background: var(--esc-mes-bg); color: var(--esc-mes-tx); font-weight: 700; font-size: .95em; padding: 6px 12px; letter-spacing: .2px; }
+.escala-app .cal .num { font-size: .78em; color: var(--cor-texto-suave); font-weight: 600; margin-bottom: 4px; white-space: nowrap; }
+.escala-app .cal .num b { color: var(--cor-texto); font-size: 1.15em; margin-right: 3px; }
+.escala-app .cal .nm { font-weight: 600; font-size: 1.02em; display: block; }
+.escala-app .cal td.ini-mes { box-shadow: inset 4px 0 0 #4f46e5; }
+.escala-app .cal tr.t-verde td.dia { background: var(--verde-fundo); }
+.escala-app .cal tr.t-amarela td.dia { background: var(--amarela-fundo); }
+.escala-app .cal td.dom { background: var(--domingo); color: var(--domingo-texto); }
+.escala-app .cal td.dom .num, .escala-app .cal td.dom .num b { color: var(--domingo-texto); }
+.escala-app .cal td.sab-verde { background: var(--sab-verde-bg); color: var(--sab-verde-tx); box-shadow: inset 0 -3px 0 var(--verde); }
+.escala-app .cal td.sab-amarela { background: var(--sab-amarela-bg); color: var(--sab-amarela-tx); box-shadow: inset 0 -3px 0 var(--amarela); }
+.escala-app .cal td.sab-verde .num, .escala-app .cal td.sab-amarela .num, .escala-app .cal td.sab-verde .num b, .escala-app .cal td.sab-amarela .num b { color: inherit; }
+.escala-app .cal td.sab-nenhuma { background: var(--cor-superficie-hover); }
+.escala-app .cal .equipe { font-weight: 700; font-size: 1.05em; display: block; }
+.escala-app .cal .sob { font-size: .78em; display: block; opacity: .9; }
+.escala-app .chip { display: block; margin-top: 3px; padding: 1px 6px; border-radius: 4px; font-size: .74em; font-weight: 600; color: #fff; background: var(--c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.escala-app .chip.fac { background: transparent; color: var(--c); border: 1px dashed var(--c); }
+.escala-app .cal td.sab-verde .chip.fac, .escala-app .cal td.sab-amarela .chip.fac { background: var(--cor-superficie); }
+.escala-app .clic { cursor: pointer; position: relative; }
+.escala-app .clic:hover { outline: 2px solid var(--cor-primaria); outline-offset: -2px; }
+.escala-app .clic:focus-visible { outline: 3px solid var(--cor-primaria); outline-offset: -3px; }
+.escala-app .man::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--cor-primaria); }
+.escala-app .hoje { outline: 3px solid var(--cor-primaria); outline-offset: -3px; }
+.escala-app .alerta-sem { color: var(--cor-perigo); font-weight: 700; cursor: help; }
+.escala-app .marca { background: #2563eb; color: #fff; border-radius: 4px; padding: 0 4px; }
+.escala-app .legenda { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: .84em; color: var(--cor-texto-suave); align-items: center; }
+.escala-app .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--cor-borda); }
+.escala-app .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .8em; font-weight: 700; white-space: nowrap; }
+.escala-app .pill-verde { background: var(--sab-verde-bg); color: var(--sab-verde-tx); border: 1px solid var(--verde); }
+.escala-app .pill-amarela { background: var(--sab-amarela-bg); color: var(--sab-amarela-tx); border: 1px solid var(--amarela); }
+.escala-app .pill-nenhuma { background: var(--cor-superficie-hover); color: var(--cor-texto-suave); }
+.escala-app .pill-t { background: var(--c); color: #fff; }
+.escala-app .pill-t.fac { background: transparent; color: var(--c); border: 1px dashed var(--c); }
+.escala-app .lista-alertas { margin: 0; padding-left: 18px; color: var(--esc-cr-tx); font-size: .9em; }
+.escala-app .lista-alertas li { margin: 3px 0; }
+
+/* Por colaborador */
+.escala-app .colab { min-width: 900px; }
+.escala-app .colab td, .escala-app .colab th { font-size: .86em; white-space: nowrap; padding: 6px 8px; }
+.escala-app .colab td.f { font-weight: 600; }
+.escala-app .colab th.w-verde { background: var(--sab-verde-bg); color: var(--sab-verde-tx); box-shadow: inset 0 -3px 0 var(--verde); }
+.escala-app .colab th.w-amarela { background: var(--sab-amarela-bg); color: var(--sab-amarela-tx); box-shadow: inset 0 -3px 0 var(--amarela); }
+.escala-app .tag-sab { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 4px; font-size: .85em; font-weight: 700; background: var(--cor-primaria); color: var(--cor-texto-invertido); }
+.escala-app .n { text-align: right; }
+
+/* Quem trabalha */
+.escala-app .grid-dia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.escala-app .grid-dia .card { margin: 0; }
+.escala-app .grid-dia ul { margin: 0; padding-left: 18px; }
+.escala-app .grid-dia li { margin: 3px 0; }
+.escala-app .nav-dia { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.escala-app .nav-dia input { padding: 7px 10px; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); background: var(--cor-superficie); font-size: 16px; }
+
+/* Formulários */
+.escala-app .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.escala-app .linha-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.escala-app .linha-form .campo { margin: 0; flex: 1 1 150px; }
+.escala-app .campo { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.escala-app .campo label { font-weight: 600; color: var(--cor-texto-suave); font-size: .85em; }
+.escala-app .campo input, .escala-app .campo select, .escala-app .campo textarea { padding: 8px 10px; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); background: var(--cor-superficie); font-size: 16px; }
+.escala-app .campo textarea { min-height: 130px; resize: vertical; font-family: inherit; }
+.escala-app .chk { display: flex; gap: 8px; align-items: center; font-size: .92em; margin: 6px 0; }
+.escala-app .chk input { width: 18px; height: 18px; }
+
+/* Modal */
+.escala-app .modal-fundo { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: var(--z-modal, 1100); }
+.escala-app .modal-fundo[hidden] { display: none; }
+.escala-app .modal { width: min(520px, 100%); max-height: 92vh; overflow: auto; margin: 0; }
+.escala-app .modal h3 { margin-top: 0; }
+.escala-app .secao { border-top: 1px solid var(--cor-borda); padding-top: 12px; margin-top: 14px; }
+.escala-app .opcoes label { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); margin-bottom: 6px; cursor: pointer; }
+.escala-app .opcoes label:hover { background: var(--cor-superficie-hover); }
+.escala-app .opcoes small { color: var(--cor-texto-suave); margin-left: auto; }
+.escala-app .itens { list-style: none; padding: 0; margin: 0 0 8px; }
+.escala-app .itens li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--cor-borda); font-size: .92em; }
+.escala-app .itens li span.t { flex: 1; }
+.escala-app .acoes-modal { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+.escala-app .cod { width: 100%; min-height: 160px; font-family: Consolas, monospace; font-size: .8em; padding: 8px; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); background: var(--cor-fundo); }
+.escala-app .aviso-ro { background: var(--esc-at-bg); border: 1px solid var(--esc-at-bd); color: var(--esc-at-tx); padding: 8px 12px; border-radius: var(--raio-md); margin-bottom: 12px; font-size: .9em; }
+.escala-app .msg { font-size: .88em; margin: 8px 0 0; color: var(--cor-texto-suave); }
+.escala-app .lista-fer td, .escala-app .lista-fer th { font-size: .9em; padding: 6px 8px; }
+
+@media (max-width: 600px) {
+  .topo-site-escala { padding: 10px 12px 0; }
+  .escala-app .topo-fixo { padding: 12px; }
+  .escala-app .container { padding: 12px; }
+  .escala-app .search-input, .escala-app .search-box { width: 100%; }
+  .escala-app .card { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .escala-app *, .escala-app *::before, .escala-app *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+  .topo-site-escala, .skip-link, .escala-app .topo-fixo .botoes, .escala-app .search-box, .escala-app .legenda, .escala-app .no-print { display: none !important; }
+  .escala-app .topo-fixo { position: static; border: 0; }
+  .escala-app .scroll { max-height: none; overflow: visible; border: 0; }
+  body { background: #fff; }
+  .escala-app .card { box-shadow: none; border: 0; padding: 0; }
+  .escala-app .cal td { height: auto; }
+  .escala-app th { position: static; }
+  .escala-app * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
