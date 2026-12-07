@@ -55,6 +55,18 @@ def migrar_horarios(conn):
         tarde_inicio TEXT NOT NULL DEFAULT '', tarde_fim TEXT NOT NULL DEFAULT '',
         PRIMARY KEY (data, funcionario_id)
     )''')
+    # Ajuste temporário individual de jornada (dias úteis), separado de jornadas_dia
+    # para que remover um ajuste nunca apague uma troca.
+    conn.execute('''CREATE TABLE IF NOT EXISTS ajustes_jornada (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        funcionario_id INTEGER NOT NULL,
+        data_inicio TEXT NOT NULL, data_fim TEXT NOT NULL,
+        manha_inicio TEXT NOT NULL, manha_fim TEXT NOT NULL,
+        tarde_inicio TEXT NOT NULL DEFAULT '', tarde_fim TEXT NOT NULL DEFAULT '',
+        motivo TEXT NOT NULL, registrado_por INTEGER,
+        criado_em TEXT DEFAULT CURRENT_TIMESTAMP
+    )''')
+    conn.execute('CREATE INDEX IF NOT EXISTS idx_ajustes_jornada_func ON ajustes_jornada(funcionario_id, data_inicio, data_fim)')
     conn.execute('''CREATE TABLE IF NOT EXISTS escala_domingo (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         data_domingo TEXT NOT NULL,
@@ -96,6 +108,10 @@ def jornada_no_dia(conn, funcionario_id, data):
         FROM jornadas_dia WHERE data = ? AND funcionario_id = ?''', (data, funcionario_id)).fetchone()
     if ajuste:
         return tuple(ajuste)
+    if validar_data(data).weekday() < 5:
+        temporario = ajuste_temporario_no_dia(conn, funcionario_id, data)
+        if temporario:
+            return temporario
     padrao = conn.execute('''SELECT j.manha_inicio, j.manha_fim, j.tarde_inicio, j.tarde_fim
         FROM funcionarios f JOIN jornadas j ON j.id = f.jornada_id
         WHERE f.id = ? AND j.tipo = 'Semana' ''', (funcionario_id,)).fetchone()
@@ -168,6 +184,12 @@ def aplicar_troca(conn, data, titular, substituto, motivo, autor):
             WHERE ? BETWEEN data_inicio AND data_fim AND substituto_id IN (?, ?)''',
             (data, titular, substituto)).fetchone():
             raise ValueError('Há substituição por período nesta data; remova-a antes de trocar jornadas.')
+        com_ajuste = conn.execute('''SELECT f.nome FROM ajustes_jornada a JOIN funcionarios f ON f.id = a.funcionario_id
+            WHERE ? BETWEEN a.data_inicio AND a.data_fim AND a.funcionario_id IN (?, ?) ORDER BY f.nome''',
+            (data, titular, substituto)).fetchall()
+        if com_ajuste:
+            raise ValueError(f"{', '.join(r[0] for r in com_ajuste)} tem ajuste temporário de jornada nesta data; "
+                             'remova o ajuste antes de trocar jornadas.')
         horarios = {pessoa: jornada_no_dia(conn, pessoa, data) for pessoa in pessoas}
         anteriores = {pessoa: descrever_jornada(horarios[pessoa]) for pessoa in pessoas}
         for pessoa, outro in ((titular, substituto), (substituto, titular)):
@@ -201,6 +223,13 @@ def registrar_substituicao(conn, titular, substituto, inicio, fim, motivo, autor
     if conn.execute('''SELECT 1 FROM jornadas_dia WHERE funcionario_id = ? AND data BETWEEN ? AND ?
         AND strftime('%w', data) BETWEEN '1' AND '5' ''', (substituto, inicio, fim)).fetchone():
         raise ValueError('O substituto possui ajustes de jornada neste período.')
+    temporario = conn.execute('''SELECT a.data_inicio, a.data_fim, f.nome FROM ajustes_jornada a
+        JOIN funcionarios f ON f.id = a.funcionario_id
+        WHERE a.funcionario_id IN (?, ?) AND a.data_inicio <= ? AND a.data_fim >= ?
+        ORDER BY a.data_inicio LIMIT 1''', (titular, substituto, fim, inicio)).fetchone()
+    if temporario:
+        raise ValueError(f'{temporario[2]} tem ajuste temporário de jornada de {_br(temporario[0])} a '
+                         f'{_br(temporario[1])}; remova o ajuste antes de cadastrar a substituição.')
     jornada = conn.execute('''SELECT f.cargo_id, j.manha_inicio, j.manha_fim,
         COALESCE(j.tarde_inicio, ''), COALESCE(j.tarde_fim, '')
         FROM funcionarios f JOIN jornadas j ON j.id = f.jornada_id
@@ -211,6 +240,127 @@ def registrar_substituicao(conn, titular, substituto, inicio, fim, motivo, autor
         data_fim, motivo, registrado_por, cargo_id, manha_inicio, manha_fim, tarde_inicio, tarde_fim)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
         (titular, substituto, inicio, fim, motivo, autor, *jornada))
+
+
+AJUSTE_MAX_DIAS = 366
+_HORA = re.compile(r'([01]\d|2[0-3]):[0-5]\d')
+
+
+def _br(iso):
+    return f'{iso[8:10]}/{iso[5:7]}/{iso[:4]}'
+
+
+def ajuste_temporario_no_dia(conn, funcionario_id, data):
+    """Jornada do ajuste temporário vigente na data (dia útil), ou None."""
+    linha = conn.execute('''SELECT manha_inicio, manha_fim, tarde_inicio, tarde_fim FROM ajustes_jornada
+        WHERE funcionario_id = ? AND ? BETWEEN data_inicio AND data_fim
+        ORDER BY id DESC LIMIT 1''', (funcionario_id, data)).fetchone()
+    return tuple(v or '' for v in linha) if linha else None
+
+
+def jornada_usual(conn, funcionario_id):
+    """Quatro limites da jornada da semana cadastrada: entrada, almoço início, almoço fim, saída."""
+    linha = conn.execute('''SELECT j.manha_inicio, j.manha_fim, j.tarde_inicio, j.tarde_fim
+        FROM funcionarios f JOIN jornadas j ON j.id = f.jornada_id
+        WHERE f.id = ? AND j.tipo = 'Semana' ''', (funcionario_id,)).fetchone()
+    if not linha:
+        return None
+    m_in, m_fim, t_in, t_fim = (v or '' for v in linha)
+    if t_in and t_fim:
+        return {'entrada': m_in, 'almoco_inicio': m_fim, 'almoco_fim': t_in, 'saida': t_fim}
+    return {'entrada': m_in, 'almoco_inicio': '', 'almoco_fim': '', 'saida': m_fim}
+
+
+def _dias_uteis(inicio, fim):
+    # Para no último dia sem somar além dele (evita OverflowError em 9999-12-31).
+    dias = []
+    for deslocamento in range((fim - inicio).days + 1):
+        dia = inicio + timedelta(days=deslocamento)
+        if dia.weekday() < 5:
+            dias.append(dia.isoformat())
+    return dias
+
+
+def registrar_ajuste_jornada(conn, funcionario_id, inicio, fim, entrada, saida,
+                             almoco_inicio, almoco_fim, motivo, autor):
+    """Grava um ajuste temporário (segunda a sexta do intervalo inclusivo). Nunca sobrescreve:
+    conflitos com outro ajuste, troca (jornadas_dia) ou substituição por período geram ValueError.
+    Devolve (id, dias_uteis, dias_com_ausencia)."""
+    try:
+        d_in, d_fim = validar_data(inicio), validar_data(fim)
+    except ValueError:
+        raise ValueError('Informe datas de início e fim válidas.')
+    if d_in > d_fim:
+        raise ValueError('A data final deve ser igual ou posterior à inicial.')
+    if (d_fim - d_in).days + 1 > AJUSTE_MAX_DIAS:
+        raise ValueError(f'O ajuste pode ter no máximo {AJUSTE_MAX_DIAS} dias.')
+    dias = _dias_uteis(d_in, d_fim)
+    if not dias:
+        raise ValueError('O período não tem dias úteis. Sábados e domingos seguem as escalas próprias.')
+    motivo = (motivo or '').strip()
+    if not motivo or len(motivo) > 500:
+        raise ValueError('Informe um motivo de até 500 caracteres.')
+    entrada, saida = (entrada or '').strip(), (saida or '').strip()
+    almoco_inicio, almoco_fim = (almoco_inicio or '').strip(), (almoco_fim or '').strip()
+    for valor in (entrada, saida, almoco_inicio, almoco_fim):
+        if valor and not _HORA.fullmatch(valor):
+            raise ValueError('Informe horários no formato HH:MM.')
+    if not entrada or not saida:
+        raise ValueError('Informe os horários de entrada e saída.')
+    if entrada >= saida:
+        raise ValueError('A entrada deve ser anterior à saída.')
+    if bool(almoco_inicio) != bool(almoco_fim):
+        raise ValueError('Informe o início e o fim do almoço, ou deixe os dois em branco.')
+    if almoco_inicio and not (entrada < almoco_inicio < almoco_fim < saida):
+        raise ValueError('O almoço deve começar depois da entrada e terminar antes da saída.')
+    pessoa = conn.execute('SELECT nome, ativo FROM funcionarios WHERE id = ?', (funcionario_id,)).fetchone()
+    if not pessoa or not pessoa[1]:
+        raise ValueError('Selecione um funcionário ativo.')
+    nome = pessoa[0]
+
+    outro = conn.execute('''SELECT data_inicio, data_fim FROM ajustes_jornada
+        WHERE funcionario_id = ? AND data_inicio <= ? AND data_fim >= ? ORDER BY data_inicio LIMIT 1''',
+        (funcionario_id, fim, inicio)).fetchone()
+    if outro:
+        raise ValueError(f'{nome} já tem ajuste temporário de {_br(outro[0])} a {_br(outro[1])}. '
+                         'Remova-o ou escolha outro período.')
+    troca = conn.execute(f'''SELECT data FROM jornadas_dia WHERE funcionario_id = ?
+        AND data IN ({','.join('?' * len(dias))}) ORDER BY data LIMIT 1''', (funcionario_id, *dias)).fetchone()
+    if troca:
+        raise ValueError(f'{nome} tem troca de jornada registrada em {_br(troca[0])}. '
+                         'Ajuste o período para não incluir esse dia.')
+    subst = conn.execute('''SELECT data_inicio, data_fim, CASE WHEN titular_id = ? THEN 'titular' ELSE 'substituto' END
+        FROM substituicoes_periodo WHERE (titular_id = ? OR substituto_id = ?)
+        AND data_inicio <= ? AND data_fim >= ? ORDER BY data_inicio LIMIT 1''',
+        (funcionario_id, funcionario_id, funcionario_id, fim, inicio)).fetchone()
+    if subst:
+        raise ValueError(f'{nome} participa como {subst[2]} de uma substituição de {_br(subst[0])} a '
+                         f'{_br(subst[1])}. Remova a substituição ou escolha outro período.')
+
+    if almoco_inicio:
+        horarios = (entrada, almoco_inicio, almoco_fim, saida)
+    else:
+        horarios = (entrada, saida, '', '')
+    ajuste_id = conn.execute('''INSERT INTO ajustes_jornada (funcionario_id, data_inicio, data_fim,
+        manha_inicio, manha_fim, tarde_inicio, tarde_fim, motivo, registrado_por)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''', (funcionario_id, inicio, fim, *horarios, motivo, autor)).lastrowid
+    ausencias = conn.execute('''SELECT data_inicio, data_fim FROM ausencias
+        WHERE funcionario_id = ? AND data_inicio <= ? AND data_fim >= ?''', (funcionario_id, fim, inicio)).fetchall()
+    com_ausencia = [d for d in dias if any(a[0] <= d <= a[1] for a in ausencias)]
+    return ajuste_id, dias, com_ausencia
+
+
+def remover_ajuste_jornada(conn, ajuste_id):
+    """Remove só a linha do ajuste (trocas em jornadas_dia ficam intactas)."""
+    linha = conn.execute('''SELECT a.id, a.funcionario_id, f.nome, a.data_inicio, a.data_fim, a.manha_inicio,
+        a.manha_fim, a.tarde_inicio, a.tarde_fim, a.motivo FROM ajustes_jornada a
+        LEFT JOIN funcionarios f ON f.id = a.funcionario_id WHERE a.id = ?''', (ajuste_id,)).fetchone()
+    if not linha:
+        return None
+    conn.execute('DELETE FROM ajustes_jornada WHERE id = ?', (ajuste_id,))
+    chaves = ('id', 'funcionario_id', 'nome', 'data_inicio', 'data_fim', 'manha_inicio',
+              'manha_fim', 'tarde_inicio', 'tarde_fim', 'motivo')
+    return dict(zip(chaves, tuple(linha)))
 
 
 def intervalos_cobertura(conn, data):

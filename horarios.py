@@ -15,7 +15,8 @@ from seguranca import csrf_token, registrar_acao_admin, destino_redirect_seguro
 from escalas import (EQUIPES, TIPOS_SABADO, FAIXAS_SABADO, preservar_banco_antes_migracao,
                      migrar_horarios, validar_data, aplicar_troca, intervalos_cobertura,
                      validar_participante_sabado, ajustar_escala, registrar_substituicao,
-                     obter_proximo_domingo, gerar_rodizio_domingo)
+                     obter_proximo_domingo, gerar_rodizio_domingo,
+                     registrar_ajuste_jornada, remover_ajuste_jornada, jornada_usual)
 
 horarios_bp = Blueprint('horarios', __name__, template_folder='templates')
 DATA_DIR = os.path.abspath(os.getenv('DATA_DIR', '.'))
@@ -564,6 +565,7 @@ HTML_INTERFACE = """
         <a href="#secao-eventos" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.82rem;">📌 Eventos</a>
         <a href="#secao-equipe" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.82rem;">👥 Equipes</a>
         <a href="#secao-trocas" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.82rem;">🔄 Trocas</a>
+        <a href="#secao-ajustes-jornada" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.82rem;">⏱️ Ajustes de jornada</a>
         {% if pode_editar_horarios() %}<a href="#secao-cargos-jornadas" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.82rem;">💼 Cargos e Jornadas</a>{% endif %}
     </div>
 
@@ -1086,7 +1088,7 @@ HTML_INTERFACE = """
                     <th onclick="ordenarTabela('tabela-equipe', 5)" style="cursor: pointer;">Equipe ↕</th>
                     <th onclick="ordenarTabela('tabela-equipe', 6)" style="cursor: pointer;">Tipo no Sábado ↕</th>
                     <th onclick="ordenarTabela('tabela-equipe', 7)" style="cursor:pointer;">Aniversário ↕</th>
-                    <th onclick="ordenarTabela('tabela-equipe', 8)" style="cursor:pointer;">Sobreaviso TEF (Dom) ↕</th>
+                    <th onclick="ordenarTabela('tabela-equipe', 8)" style="cursor:pointer;">TEF (Dom) ↕</th>
                     {% if pode_editar_horarios() %} <th class="col-acoes">Ações</th> {% endif %}
                 </tr>
             </thead>
@@ -1108,7 +1110,7 @@ HTML_INTERFACE = """
                         </div>
                     </td>
                     <td>{{ f[6] or 'Não definido' }}</td>
-                    <td>{{ f[7] or 'Não definida' }}</td>
+                    <td style="white-space: nowrap;">{{ (f[7] or 'Não definida')|replace('(Almoço ', '(')|replace('(almoço ', '(') }}</td>
                     <td>
                         {% if f[4] == 'Amarela' %}<span class="badge-amarela">Amarela</span>
                         {% elif f[4] == 'Verde' %}<span class="badge-verde">Verde</span>
@@ -1146,6 +1148,57 @@ HTML_INTERFACE = """
                 <a href="{{ url_for('horarios.novo_funcionario') }}" class="btn btn-admin">➕ Cadastrar novo funcionário</a>
             </div>
         {% endif %}
+    </div>
+
+    <!-- AJUSTE TEMPORÁRIO DE JORNADA -->
+    <div class="card" id="secao-ajustes-jornada">
+        <div class="section-header">
+            <h3>⏱️ Ajuste temporário de jornada</h3>
+            <span class="text-muted" style="font-size: 0.85em; font-weight: bold;">Vigentes e futuros</span>
+        </div>
+        <p class="text-muted" style="font-size: 0.88em; margin-top: 0;">Muda o horário de trabalho ou de almoço de um funcionário em um dia ou período (início e fim inclusive), sem alterar o cadastro nem exigir troca. Vale só de segunda a sexta: sábados e domingos seguem as escalas próprias. Ausências e feriados continuam prevalecendo na cobertura.</p>
+        {% if pode_editar_horarios() %}
+        <form action="/horarios/ajuste_jornada" method="POST" class="form-grid" data-form-ajuste-jornada style="margin-bottom: 16px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="form-label">Funcionário <select name="funcionario_id" required class="form-select" data-ajuste-funcionario>
+                <option value="">Selecione...</option>
+                {% for f in funcionarios if f[11] == 1 %}{% set ju = jornadas_usuais.get(f[0]) %}<option value="{{ f[0] }}"{% if ju %} data-entrada="{{ ju.entrada }}" data-almoco-inicio="{{ ju.almoco_inicio }}" data-almoco-fim="{{ ju.almoco_fim }}" data-saida="{{ ju.saida }}"{% endif %}>{{ f[1] }}</option>{% endfor %}
+            </select></label>
+            <label class="form-label">Início <input type="date" name="data_inicio" required class="form-control"></label>
+            <label class="form-label">Fim (inclusive) <input type="date" name="data_fim" required class="form-control"></label>
+            <label class="form-label">Entrada <input type="time" name="entrada" required class="form-control"></label>
+            <label class="form-label">Saída para almoço (opcional) <input type="time" name="almoco_inicio" class="form-control"></label>
+            <label class="form-label">Volta do almoço (opcional) <input type="time" name="almoco_fim" class="form-control"></label>
+            <label class="form-label">Saída <input type="time" name="saida" required class="form-control"></label>
+            <label class="form-label">Motivo <input name="motivo" maxlength="500" required placeholder="Ex.: consulta, curso, compensação" class="form-control"></label>
+            <button type="submit" class="btn btn-admin">Salvar ajuste</button>
+        </form>
+        <p class="text-muted" style="font-size: 0.82em; margin-top: -8px;">Ao escolher o funcionário, os horários são preenchidos com a jornada usual dele; altere só o que muda (por exemplo, apenas o almoço). Sem almoço, deixe os dois campos de almoço em branco.</p>
+        <script>
+        (function () {
+            var form = document.querySelector('[data-form-ajuste-jornada]');
+            if (!form) return;
+            var sel = form.querySelector('[data-ajuste-funcionario]');
+            var campos = {entrada: 'entrada', almocoInicio: 'almoco_inicio', almocoFim: 'almoco_fim', saida: 'saida'};
+            var ini = form.querySelector('[name=data_inicio]'), fim = form.querySelector('[name=data_fim]');
+            sel.addEventListener('change', function () {
+                var op = sel.options[sel.selectedIndex];
+                Object.keys(campos).forEach(function (k) {
+                    var v = op && op.dataset[k];
+                    if (v !== undefined) form.querySelector('[name=' + campos[k] + ']').value = v;
+                });
+            });
+            ini.addEventListener('change', function () { if (!fim.value || fim.value < ini.value) fim.value = ini.value; fim.min = ini.value; });
+        })();
+        </script>
+        {% endif %}
+        <div class="lista-rolagem" tabindex="0" role="region" aria-label="Ajustes temporários de jornada">
+        <table><thead><tr><th>Funcionário</th><th>Início</th><th>Fim</th><th>Horário</th><th>Motivo</th>{% if pode_editar_horarios() %}<th>Ações</th>{% endif %}</tr></thead><tbody>
+        {% for a in ajustes_jornada %}<tr data-ajuste-id="{{ a[0] }}"><td>{{ a[1] }}</td><td>{{ a[2][8:10] }}/{{ a[2][5:7] }}/{{ a[2][:4] }}</td><td>{{ a[3][8:10] }}/{{ a[3][5:7] }}/{{ a[3][:4] }}</td>
+            <td style="white-space: nowrap;">{% if a[6] and a[7] %}{{ a[4] }} - {{ a[5] }} / {{ a[6] }} - {{ a[7] }}{% else %}{{ a[4] }} - {{ a[5] }} (sem almoço){% endif %}</td><td>{{ a[8] }}</td>
+            {% if pode_editar_horarios() %}<td><form action="/horarios/excluir_ajuste_jornada/{{ a[0] }}" method="POST" class="form-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-delete btn-sm" onclick="return confirm('Remover este ajuste de jornada?')" aria-label="Remover ajuste de {{ a[1] }}">Remover</button></form></td>{% endif %}</tr>
+        {% else %}<tr><td colspan="6" class="text-muted">Nenhum ajuste temporário vigente ou futuro.</td></tr>{% endfor %}
+        </tbody></table></div>
     </div>
 
     <!-- 5. TROCAS E CONSULTA DE DIAS TRABALHADOS -->
@@ -1592,6 +1645,11 @@ def ver_horarios():
             """, (hoje_iso,))
         ausencias = cursor.fetchall()
         motivos_ausencias = [r[0] for r in conn.execute('SELECT DISTINCT motivo FROM ausencias ORDER BY motivo')]
+        ajustes_jornada = conn.execute('''SELECT a.id, f.nome, a.data_inicio, a.data_fim, a.manha_inicio,
+            a.manha_fim, a.tarde_inicio, a.tarde_fim, a.motivo FROM ajustes_jornada a
+            JOIN funcionarios f ON f.id = a.funcionario_id WHERE a.data_fim >= ?
+            ORDER BY a.data_inicio, f.nome''', (date.today().isoformat(),)).fetchall()
+        jornadas_usuais = {f[0]: jornada_usual(conn, f[0]) for f in funcionarios if f[11] == 1}
         substituicoes = conn.execute('''SELECT s.id, t.nome, f.nome, s.data_inicio, s.data_fim, s.motivo
             FROM substituicoes_periodo s JOIN funcionarios t ON t.id = s.titular_id
             JOIN funcionarios f ON f.id = s.substituto_id ORDER BY s.data_inicio DESC''').fetchall()
@@ -1757,6 +1815,7 @@ def ver_horarios():
         ausencias=ausencias, motivos_ausencias=motivos_ausencias,
         ausencia_inicio=ausencia_inicio, ausencia_fim=ausencia_fim, ausencia_motivo=ausencia_motivo,
         filtro_ausencias=filtro_ausencias, substituicoes=substituicoes,
+        ajustes_jornada=ajustes_jornada, jornadas_usuais=jornadas_usuais,
         busca_func_id=busca_func_id,
         data_filtro_sabado=data_filtro_sabado,
         data_filtro_sabado_formatada=data_filtro_sabado_formatada,
@@ -2779,6 +2838,7 @@ def excluir_funcionario(id):
             cursor.execute("DELETE FROM substituicoes_periodo WHERE titular_id = ? OR substituto_id = ?", (id, id))
             cursor.execute("DELETE FROM trocas_sabado WHERE funcionario_substituido_id = ? OR funcionario_substituto_id = ?", (id, id))
             cursor.execute("DELETE FROM jornadas_dia WHERE funcionario_id = ?", (id,))
+            cursor.execute("DELETE FROM ajustes_jornada WHERE funcionario_id = ?", (id,))
             cursor.execute("DELETE FROM funcionarios WHERE id = ?", (id,))
             conn.commit()
 
@@ -3176,6 +3236,7 @@ def salvar_substituicao_periodo():
         return 'Selecione dois funcionários válidos.', 400
     try:
         with closing(get_db()) as conn, conn:
+            conn.execute('BEGIN IMMEDIATE')
             registrar_substituicao(conn, titular, substituto,
                 request.form.get('data_inicio', ''), request.form.get('data_fim', ''),
                 request.form.get('motivo', '').strip(), session['user_id'])
@@ -3192,6 +3253,52 @@ def salvar_substituicao_periodo():
     })
     
     return redirect('/horarios#secao-trocas')
+
+
+@horarios_bp.route('/horarios/ajuste_jornada', methods=['POST'])
+@login_required
+def salvar_ajuste_jornada():
+    destino = url_for('horarios.ver_horarios') + '#secao-ajustes-jornada'
+    campos = {c: request.form.get(c, '').strip() for c in
+              ('data_inicio', 'data_fim', 'entrada', 'saida', 'almoco_inicio', 'almoco_fim', 'motivo')}
+    try:
+        funcionario_id = int(request.form.get('funcionario_id', ''))
+    except ValueError:
+        flash('Selecione um funcionário válido.', 'danger')
+        return redirect(destino)
+    try:
+        with closing(get_db()) as conn, conn:
+            conn.execute('BEGIN IMMEDIATE')
+            ajuste_id, dias, com_ausencia = registrar_ajuste_jornada(
+                conn, funcionario_id, campos['data_inicio'], campos['data_fim'], campos['entrada'],
+                campos['saida'], campos['almoco_inicio'], campos['almoco_fim'], campos['motivo'],
+                session['user_id'])
+    except ValueError as erro:
+        flash(str(erro), 'danger')
+        return redirect(destino)
+    registrar_acao_admin('criar_ajuste_jornada', {'ajuste_id': ajuste_id, 'funcionario_id': funcionario_id, **campos})
+    msg = f'Ajuste temporário salvo para {len(dias)} dia(s) útil(eis).'
+    if com_ausencia:
+        msg += (' Há ausência registrada em ' + ', '.join(f'{d[8:10]}/{d[5:7]}' for d in com_ausencia)
+                + '; nesses dias a ausência prevalece.')
+    flash(msg, 'warning' if com_ausencia else 'success')
+    return redirect(destino)
+
+
+@horarios_bp.route('/horarios/excluir_ajuste_jornada/<int:id>', methods=['POST'])
+@login_required
+def excluir_ajuste_jornada(id):
+    with closing(get_db()) as conn, conn:
+        conn.execute('BEGIN IMMEDIATE')
+        removido = remover_ajuste_jornada(conn, id)
+    if not removido:
+        flash('Ajuste de jornada não encontrado.', 'warning')
+    else:
+        registrar_acao_admin('excluir_ajuste_jornada', {'ajuste_id': id, 'funcionario_id': removido['funcionario_id'],
+                                                         'data_inicio': removido['data_inicio'],
+                                                         'data_fim': removido['data_fim'], 'motivo': removido['motivo']})
+        flash(f"Ajuste de jornada de {removido['nome'] or 'funcionário'} removido.", 'success')
+    return redirect(url_for('horarios.ver_horarios') + '#secao-ajustes-jornada')
 
 
 @horarios_bp.route('/horarios/excluir_substituicao/<int:id>', methods=['POST'])
