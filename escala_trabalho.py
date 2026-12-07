@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
+from unicodedata import normalize
 
 from flask import abort, jsonify, make_response, render_template, request, session
 
@@ -256,7 +257,28 @@ def _sem_cache(resp):
     return resp
 
 
-def configurar_escala(bp, tem_permissao):
+def fotos_colaboradores_escala(get_db):
+    with closing(get_db()) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'funcionarios'").fetchone():
+            return {}
+        pessoas = conn.execute('SELECT nome, foto_url FROM funcionarios WHERE ativo = 1').fetchall()
+
+    nomes = {}
+    primeiros_nomes = {}
+    for nome, foto in pessoas:
+        chave = ' '.join(normalize('NFC', nome).casefold().split())
+        if not chave:
+            continue
+        foto_local = foto if foto and re.fullmatch(r'/static/fotos/[^/\\?#]+', foto) else ''
+        nomes.setdefault(chave, []).append(foto_local)
+        primeiros_nomes.setdefault(chave.split()[0], []).append(foto_local)
+    fotos = {nome: urls[0] for nome, urls in nomes.items() if len(urls) == 1 and urls[0]}
+    fotos.update({nome: urls[0] for nome, urls in primeiros_nomes.items()
+                  if nome not in nomes and len(urls) == 1 and urls[0]})
+    return fotos
+
+
+def configurar_escala(bp, tem_permissao, get_db):
     """Registra /escala, /api/escala e /api/feriados/<ano> no blueprint principal."""
 
     def pode_editar():
@@ -264,8 +286,10 @@ def configurar_escala(bp, tem_permissao):
 
     @bp.route('/escala', endpoint='escala')
     def pagina_escala():
+        editor = pode_editar()
         resp = make_response(render_template('escala.html', modo_escala=True,
-                                             pode_editar_escala=pode_editar(),
+                                             pode_editar_escala=editor,
+                                             fotos_escala={} if editor else fotos_colaboradores_escala(get_db),
                                              estado_padrao=estado_padrao()))
         return _sem_cache(resp)
 

@@ -43,7 +43,7 @@ from backups import (
 from gestao_bancos import listar_pastas, adicionar_banco
 from seguranca import (
     senha_atende_politica, login_bloqueado, registrar_falha_login, limpar_falhas_login,
-    token_expira_em, token_ainda_valido, destino_redirect_seguro,
+    token_expira_em, token_ainda_valido, destino_redirect_seguro, destino_pos_login, origem_para_login,
     conectar_ssh, validar_caminho_banco,
     regenerar_session_id, registrar_login_sucesso, registrar_login_falha,
     registrar_logout, registrar_acao_admin,
@@ -115,7 +115,7 @@ def proteger_gestao():
         return resp
     if request.is_json or request.path.startswith('/api/'):
         return jsonify(erro='Autenticação necessária.'), 401
-    return redirect(url_for('bancos.admin_login', next=request.path))
+    return redirect(url_for('bancos.admin_login', next=origem_para_login()))
 
 
 def tem_permissao(codigo_permissao):
@@ -1084,7 +1084,7 @@ scheduler.add_job(
     coalesce=True
 )
 configurar_certificados(bancos_bp, get_db_connection, tem_permissao, scheduler)
-configurar_escala(bancos_bp, tem_permissao)
+configurar_escala(bancos_bp, tem_permissao, get_db_connection)
 try:
     from agentes_npx import configurar_agentes
     configurar_agentes(bancos_bp, get_db_connection, tem_permissao)
@@ -4293,19 +4293,19 @@ HTML_LOGIN = r"""
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ next or '' }}">
                 <div class="form-group" style="margin-bottom: var(--space-4);">
-                    <label class="form-label fw-bold">E-mail:</label>
-                    <input type="email" name="email" class="form-control" required>
+                    <label class="form-label fw-bold" for="login-email">E-mail:</label>
+                    <input type="email" id="login-email" name="email" value="{{ email or '' }}" autocomplete="username" class="form-control" required{% if not email %} autofocus{% endif %}>
                 </div>
                 <div class="form-group" style="margin-bottom: var(--space-4);">
-                    <label class="form-label">Senha:</label>
-                    <input type="password" name="senha" class="form-control" required>
+                    <label class="form-label" for="login-senha">Senha:</label>
+                    <input type="password" id="login-senha" name="senha" autocomplete="current-password" class="form-control" required{% if email %} autofocus{% endif %}>
                     <div class="text-right" style="margin-top: var(--space-1);">
                         <a href="/admin/esqueci-senha" class="text-primary" style="font-size: var(--font-size-xs); text-decoration: none;">Esqueci a senha</a>
                     </div>
                 </div>
 
                 <label style="display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2);">
-                    <input type="checkbox" name="lembrar" value="1">
+                    <input type="checkbox" name="lembrar" value="1"{% if lembrar %} checked{% endif %}>
                     Lembrar de mim
                 </label>
 
@@ -4446,14 +4446,49 @@ HTML_REGISTER = r"""
 # ROTAS DE AUTENTICAÇÃO E CADASTRO
 # -----------------------------------------------------------------------------
 
+COOKIE_EMAIL_LEMBRADO = 'infomonitor_email_lembrado'
+COOKIE_EMAIL_PATH = '/admin/login'
+
+
+def _dias_lembrar_email():
+    try:
+        return max(1, min(int(os.getenv('LEMBRAR_EMAIL_DIAS', '30')), 365))
+    except ValueError:
+        return 30
+
+
+def _email_lembrado_valido(valor):
+    valor = (valor or '').strip().lower()
+    if (not valor or len(valor) > 254 or '@' not in valor
+            or any(c.isspace() or ord(c) < 32 or c in '";,\\' for c in valor)):
+        return ''
+    return valor
+
+
+def _resposta_login(status=200, **contexto):
+    """Tela de login sem cache (pode conter o e-mail lembrado ou digitado)."""
+    contexto.setdefault('next', '')
+    resposta = make_response(render_template_string(HTML_LOGIN, **contexto), status)
+    resposta.headers['Cache-Control'] = 'no-store, private'
+    resposta.headers['Vary'] = 'Cookie'
+    return resposta
+
+
 @bancos_bp.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
     if request.method == 'POST':
-        if login_bloqueado():
-            registrar_login_falha(request.form.get('email', ''), 'rate_limit')
-            return render_template_string(HTML_LOGIN, erro="Muitas tentativas. Aguarde alguns minutos e tente de novo.")
-
         email = request.form.get('email', '').strip().lower()
+        lembrar = request.form.get('lembrar') == '1'
+        # next sanitizado e preservado entre tentativas (form primeiro, depois a query).
+        proximo = destino_pos_login(request.form.get('next') or request.args.get('next'), '')
+
+        def falha(mensagem):
+            return _resposta_login(erro=mensagem, email=email[:254], lembrar=lembrar, next=proximo)
+
+        if login_bloqueado():
+            registrar_login_falha(email, 'rate_limit')
+            return falha("Muitas tentativas. Aguarde alguns minutos e tente de novo.")
+
         senha = request.form.get('senha', '').strip()
 
         conn = get_db_connection()
@@ -4469,7 +4504,7 @@ def admin_login():
         if not user:
             registrar_falha_login()
             registrar_login_falha(email, 'usuario_inexistente')
-            return render_template_string(HTML_LOGIN, erro="Credenciais inválidas.")
+            return falha("Credenciais inválidas.")
 
         user_id, nome, senha_hash, ativo, eh_master = user
         senha_valida = check_password_hash(senha_hash, senha)
@@ -4477,15 +4512,15 @@ def admin_login():
         if not senha_valida:
             registrar_falha_login()
             registrar_login_falha(email, 'senha_invalida')
-            return render_template_string(HTML_LOGIN, erro="Credenciais inválidas.")
+            return falha("Credenciais inválidas.")
 
         if not ativo and not eh_master:
             registrar_login_falha(email, 'conta_inativa')
-            return render_template_string(HTML_LOGIN, erro="Sua conta ainda não foi ativada.")
+            return falha("Sua conta ainda não foi ativada.")
 
         limpar_falhas_login()
         session.clear()
-        session.permanent = request.form.get('lembrar') == '1'
+        session.permanent = lembrar
         session['user_id'] = user_id
         session['user_nome'] = nome_para_assinatura(nome)
         session['eh_master'] = eh_master
@@ -4497,10 +4532,20 @@ def admin_login():
         # Registra login bem-sucedido na auditoria (Opção 3)
         registrar_login_sucesso(user_id, nome, eh_master)
 
-        destino = destino_redirect_seguro(request.args.get('next') or request.form.get('next'))
-        return redirect(destino)
+        resposta = redirect(proximo or '/admin')
+        email_cookie = _email_lembrado_valido(email)
+        seguro = bool(current_app.config.get('SESSION_COOKIE_SECURE'))
+        if lembrar and email_cookie:
+            resposta.set_cookie(COOKIE_EMAIL_LEMBRADO, email_cookie, max_age=_dias_lembrar_email() * 86400,
+                                path=COOKIE_EMAIL_PATH, httponly=True, samesite='Lax', secure=seguro)
+        else:
+            resposta.delete_cookie(COOKIE_EMAIL_LEMBRADO, path=COOKIE_EMAIL_PATH, httponly=True,
+                                   samesite='Lax', secure=seguro)
+        return resposta
 
-    return render_template_string(HTML_LOGIN, next=request.args.get('next', ''))
+    email_lembrado = _email_lembrado_valido(request.cookies.get(COOKIE_EMAIL_LEMBRADO))
+    return _resposta_login(next=destino_pos_login(request.args.get('next'), ''),
+                           email=email_lembrado, lembrar=bool(email_lembrado))
 
 
 @bancos_bp.route('/admin/esqueci-senha', methods=['GET', 'POST'])
@@ -4572,7 +4617,7 @@ def esqueci_senha():
 @bancos_bp.route('/admin/register', methods=['GET', 'POST'])
 def admin_register():
     if not ALLOW_PUBLIC_REGISTER:
-        return render_template_string(HTML_LOGIN, erro="Cadastro público desativado. Peça acesso ao administrador Master.")
+        return _resposta_login(erro="Cadastro público desativado. Peça acesso ao administrador Master.")
 
     if request.method == 'GET':
         return render_template_string(HTML_REGISTER)
@@ -4607,7 +4652,7 @@ def admin_register():
         conn.commit()
 
     if eh_master:
-        return render_template_string(HTML_LOGIN, sucesso="Cadastro realizado! Faça login para continuar.")
+        return _resposta_login(sucesso="Cadastro realizado! Faça login para continuar.")
 
     # Notifica o(s) usuário(s) Master por e-mail sobre o novo cadastro pendente de aprovação
     try:
@@ -5020,7 +5065,7 @@ def redefinir_senha_token(token):
     if not usuario or not token_ainda_valido(usuario['token_expira'] if 'token_expira' in usuario.keys() else None):
         conn.close()
         registrar_login_falha('', 'token_invalido_expirado')
-        return render_template_string(HTML_LOGIN, erro="Link de redefinição inválido ou expirado!")
+        return _resposta_login(erro="Link de redefinição inválido ou expirado!")
 
     # Força o login do usuário na sessão ativa
     session['user_id'] = usuario['id']

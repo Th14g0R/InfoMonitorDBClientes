@@ -167,3 +167,19 @@
   .escala-app th { position: static; }
   .escala-app * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.escala-app .folgas-consulta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  list-style: none;
+  padding: 0;
+}
+.escala-app .folgas-consulta li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  max-width: 10rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.escala-app .folgas-consulta img { border-radius: 50%; object-fit: cover; }

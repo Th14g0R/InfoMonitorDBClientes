@@ -11,7 +11,7 @@ from contextlib import closing
 import os
 from datetime import datetime, date, timedelta
 from werkzeug.utils import secure_filename
-from seguranca import csrf_token, registrar_acao_admin, destino_redirect_seguro
+from seguranca import csrf_token, registrar_acao_admin, destino_redirect_seguro, origem_para_login
 from escalas import (EQUIPES, TIPOS_SABADO, FAIXAS_SABADO, preservar_banco_antes_migracao,
                      migrar_horarios, validar_data, aplicar_troca, intervalos_cobertura,
                      validar_participante_sabado, ajustar_escala, registrar_substituicao,
@@ -251,13 +251,13 @@ def login_required(f):
         # permissão 'perm_horarios' fresca no banco a cada requisição (efeito imediato ao
         # inativar/alterar permissão de alguém). O antigo login por senha única fixa foi removido.
         if not session.get('logged_in') or not session.get('user_id'):
-            return redirect(url_for('bancos.admin_login', next=request.path))
+            return redirect(url_for('bancos.admin_login', next=origem_para_login()))
         conn = get_db()
         usuario = conn.execute("SELECT eh_master, ativo, perm_horarios FROM usuarios WHERE id = ?", (session['user_id'],)).fetchone()
         conn.close()
         if not usuario or not usuario['ativo']:
             session.clear()
-            return redirect(url_for('bancos.admin_login', next=request.path))
+            return redirect(url_for('bancos.admin_login', next=origem_para_login()))
         if not usuario['eh_master'] and not usuario['perm_horarios']:
             return "Você não tem permissão para acessar o Painel de Horários. Fale com o administrador Master. <a href='/horarios'>Voltar</a>", 403
         return f(*args, **kwargs)

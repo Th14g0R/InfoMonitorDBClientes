@@ -7,7 +7,7 @@ import hmac
 import posixpath
 import logging
 import json
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, unquote
 from datetime import datetime, timedelta, timezone
 from collections import defaultdict
 from threading import Lock
@@ -336,13 +336,54 @@ def destino_redirect_seguro(destino, fallback='/admin'):
     return destino
 
 
+ROTAS_DE_LOGIN = frozenset({'/admin/login', '/admin/logout', '/horarios/login', '/horarios/logout'})
+
+
+def destino_pos_login(valor, fallback='/admin'):
+    """Destino seguro depois do login: interno (destino_redirect_seguro) e nunca a própria
+    tela de login/logout, mesmo com barra final, '//', '.', '..' ou %-encoding no caminho."""
+    destino = destino_redirect_seguro(valor, fallback)
+    if destino == fallback:
+        return fallback
+    try:
+        caminho = unquote(urlsplit(destino).path)
+    except Exception:
+        return fallback
+    caminho = posixpath.normpath('/' + caminho.lstrip('/')).rstrip('/').lower() or '/'
+    if caminho in ROTAS_DE_LOGIN:
+        return fallback
+    return destino
+
+
+def origem_para_login():
+    """Origem para o ?next= de um redirecionamento automático ao login.
+    GET/HEAD: caminho + query da própria requisição. Outros métodos nunca usam o caminho
+    do POST: usam o Referer só se for URL absoluta http(s) do mesmo host (o esquema não é
+    comparado porque atrás de proxy TLS o Flask pode ver http). Login/logout e externos: None."""
+    if request.method in ('GET', 'HEAD'):
+        origem = request.path
+        if request.query_string:
+            origem += '?' + request.query_string.decode('utf-8', 'replace')
+        return destino_pos_login(origem, '') or None
+    try:
+        referer = urlsplit(request.referrer or '')
+    except ValueError:
+        return None
+    if referer.scheme not in ('http', 'https') or not referer.netloc or not request.host:
+        return None
+    if referer.netloc.lower() != request.host.lower():
+        return None
+    origem = (referer.path or '/') + ('?' + referer.query if referer.query else '')
+    return destino_pos_login(origem, '') or None
+
+
 def exigir_login_bancos():
     """True se a sessão está autenticada; senão devolve resposta de redirect/401."""
     if session.get('logged_in') and session.get('user_id'):
         return True, None
     if request.path.startswith('/api/') or request.is_json:
         return False, (jsonify({"erro": "nao autenticado"}), 401)
-    return False, redirect(url_for('bancos.admin_login', next=request.path))
+    return False, redirect(url_for('bancos.admin_login', next=origem_para_login()))
 
 
 def login_obrigatorio(f):

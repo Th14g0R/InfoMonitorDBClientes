@@ -90,7 +90,15 @@
             </div>
         </details>
         {% else %}
-        <a href="/admin/login" title="Entrar" aria-label="Entrar" class="btn menu-conta"><svg class="icone-perfil" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></a>
+        {# Origem local (caminho + query) para voltar depois do login; só em GET e fora da tela de login. #}
+        {% set _caminho_login = request.path.rstrip('/') in ('/admin/login', '/horarios/login') %}
+        {% if request.method in ('GET', 'HEAD') and not _caminho_login %}
+        {% set _origem = request.path ~ (('?' ~ request.query_string.decode('utf-8', 'replace')) if request.query_string else '') %}
+        {% set _href_login = '/admin/login?next=' ~ (_origem|urlencode) %}
+        {% else %}
+        {% set _href_login = '/admin/login' %}
+        {% endif %}
+        <a href="{{ _href_login }}" data-login-origem title="Entrar" aria-label="Entrar" class="btn menu-conta"><svg class="icone-perfil" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></a>
         {% endif %}
     </div>
 </nav>
@@ -107,6 +115,20 @@
     </div>
   </div>
 </div>
+<script>
+  /* Leva também a âncora da página (ex.: #secao-ausencias) no next do link Entrar. */
+  document.querySelectorAll('a[data-login-origem]').forEach(function (link) {
+    link.addEventListener('click', function () {
+      var hash = location.hash;
+      if (!/^#[A-Za-z0-9_-]{1,64}$/.test(hash)) return;
+      var url = new URL(link.getAttribute('href'), location.origin);
+      var proximo = url.searchParams.get('next');
+      if (!proximo || proximo.charAt(0) !== '/' || proximo.indexOf('#') !== -1) return;
+      url.searchParams.set('next', proximo + hash);
+      link.setAttribute('href', url.pathname + url.search);
+    });
+  });
+</script>
 <script type="module">
 {% include 'partials/validador_script.js' %}
 </script>

@@ -174,7 +174,8 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
                 self.assertNotIn('<summary class="btn">Gerenciar</summary>', html)
                 self.assertNotIn('action="/admin/logout"', html)
                 self.assertNotIn('Meu perfil', html)
-                self.assertIn('href="/admin/login"', html)
+                destino_login = '/admin/login' if rota == '/admin/login' else '/admin/login?next=/cnpj'
+                self.assertIn(f'href="{destino_login}"', html)
 
     def test_operador_sem_flags_e_master_recebem_pill_modal_e_controles_logados(self):
         for uid, is_master in ((self.operador_id, False), (self.master_id, True)):

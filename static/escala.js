@@ -102,7 +102,8 @@ function infoDia(dt){
   const f=s.dias[dow-1].folgas;r.folga=f;r.trab=sup.filter(n=>!f.includes(n));est.setores.forEach(x=>r.outrosTrab.push([x.nome,x.pessoas]));return r}
 
 /* ---------- render ---------- */
-function view(){const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'calendario'}
+function visoesDisponiveis(){return somenteLeitura?VIEWS.filter(([id])=>id!=='ajustes'):VIEWS}
+function view(){const h=location.hash.slice(1);return visoesDisponiveis().some(v=>v[0]===h)?h:'calendario'}
 function render(){S=calc();
   const v=view(),hj=hoje(),inf=infoDia(hj),hk=fmt(hj);
   const prox=S.find(s=>s.sab>=hj);
@@ -120,7 +121,7 @@ function render(){S=calc();
     <div class="linha-cabecalho"><h2>Escala de Trabalho — Suporte</h2>
       <div class="search-box"><input type="search" id="busca" class="search-input" placeholder="Destacar colaborador..." value="${esc(busca)}" aria-label="Destacar colaborador"></div></div>
     <nav class="botoes" aria-label="Navegação da escala">
-      ${VIEWS.map(([id,t])=>`<a href="#${id}" class="btn${v===id?' ativo':''}">${t}</a>`).join('')}
+      ${visoesDisponiveis().map(([id,t])=>`<a href="#${id}" class="btn${v===id?' ativo':''}">${t}</a>`).join('')}
       <span class="separador-menu"></span>
       <button class="btn" data-a="desfazer" ${hist.length?'':'disabled'} title="Desfazer última alteração">↶ Desfazer</button>
       <button class="btn btn-primario" data-a="salvar" ${sujo&&!somenteLeitura&&!salvando?'':'disabled'}>💾 Salvar alterações</button>
@@ -157,13 +158,16 @@ function vCal(){const hj=fmt(hoje());
     const cls=(d,k)=>(d.getDate()===1?' ini-mes':'')+(k===hj?' hoje':'');
     const dk=fmt(s.dom);
     const dom=`<td class="dom clic${cls(s.dom,dk)}" tabindex="0" data-a="cel" data-k="${dk}" title="${esc(longa(s.dom))}">${dataCel(s.dom)}<span class="nm">Folga</span>${chips(dk)}</td>`;
-    const dias=s.dias.map(x=>`<td class="dia clic${x.man?' man':''}${cls(x.dt,x.k)}" tabindex="0" data-a="cel" data-k="${x.k}" title="${esc(longa(x.dt))} — clique para editar">${dataCel(x.dt)}${x.folgas.map(n=>`<span class="nm">${marca(n)}${FER.has(x.k)?' ⚠️':''}</span>`).join('')}${chips(x.k)}</td>`).join('');
+    const dias=s.dias.map(x=>{
+      const clicavel=!somenteLeitura||x.folgas.length>0;
+      return `<td class="dia${clicavel?' clic':''}${x.man?' man':''}${cls(x.dt,x.k)}" ${clicavel?`tabindex="0" data-a="cel" data-k="${x.k}"`:''} title="${esc(longa(x.dt))}${somenteLeitura?'':' — clique para editar'}">${dataCel(x.dt)}${x.folgas.map(n=>`<span class="nm">${marca(n)}${FER.has(x.k)?' ⚠️':''}</span>`).join('')}${chips(x.k)}</td>`;
+    }).join('');
     const sb=s.T!=='nenhuma'?est.equipes[s.T].sobreaviso:'',sk=fmt(s.sab);
-    const sab=`<td class="sab-${s.T} clic${s.sabMan?' man':''}${cls(s.sab,sk)}" tabindex="0" data-a="cel" data-k="${sk}" title="${esc(longa(s.sab))} — clique para editar">${dataCel(s.sab)}<span class="equipe">${esc(nomeEq(s.T))}</span>${sb?`<span class="sob">Sobreaviso: ${marca(sb)}</span>`:''}${chips(sk)}</td>`;
+    const sab=`<td class="sab-${s.T} clic${s.sabMan?' man':''}${cls(s.sab,sk)}" tabindex="0" data-a="cel" data-k="${sk}" title="${esc(longa(s.sab))}${somenteLeitura?'':' — clique para editar'}">${dataCel(s.sab)}<span class="equipe">${esc(nomeEq(s.T))}</span>${sb?`<span class="sob">Sobreaviso: ${marca(sb)}</span>`:''}${chips(sk)}</td>`;
     return (fm?`<tr class="mes"><td colspan="8">${fm}</td></tr>`:'')+`<tr class="t-${s.T}"><td class="sem">${s.w+1}${s.al.length?`<br><span class="alerta-sem" title="${esc(s.al.join('\n'))}">⚠️</span>`:''}</td>${dom}${dias}${sab}</tr>`}).join('');
   const al=S.filter(s=>s.al.length);
   return `<div class="card"><h3>Rodízio de folgas — ${brA(S[0].dom)} a ${brA(S[S.length-1].sab)}</h3>
-  <p class="dica">O nome no dia útil é quem está de folga. No sábado aparecem a equipe que trabalha e o supervisor de sobreaviso. Clique em qualquer dia para editar a folga ou incluir feriados e eventos.</p>
+  <p class="dica">O nome no dia útil é quem está de folga. No sábado aparecem a equipe que trabalha e o supervisor de sobreaviso. ${somenteLeitura?'Clique em um dia com folgas para consultar quem folga.':'Clique em qualquer dia para editar a folga ou incluir feriados e eventos.'}</p>
   <div class="scroll"><table class="cal"><thead><tr><th>Sem.</th>${DIAS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table></div>
   <div class="legenda"><span><i class="sw" style="background:var(--sab-verde-bg);border-bottom:3px solid var(--verde)"></i>Sábado ${esc(est.equipes.verde.nome)}</span><span><i class="sw" style="background:var(--sab-amarela-bg);border-bottom:3px solid var(--amarela)"></i>Sábado ${esc(est.equipes.amarela.nome)}</span><span><i class="sw" style="background:var(--domingo)"></i>Domingo</span>${['nacional','estadual','municipal','outro','evento'].map(t=>`<span><i class="sw" style="background:${TIPOS[t][1]}"></i>${TIPOS[t][0]}</span>`).join('')}<span><i class="sw" style="border:1px dashed ${TIPOS.facultativo[1]}"></i>Ponto facultativo</span><span><i class="sw" style="background:#4f46e5"></i>Início do mês</span><span><i class="sw" style="background:var(--cor-primaria);border-radius:50%"></i>Ajustado manualmente</span></div></div>
   <div class="card" id="alertas"><h3>Alertas da escala</h3>${al.length?'<ul class="lista-alertas">'+al.map(s=>s.al.map(a=>`<li><strong>Semana ${s.w+1} (${br(s.dom)}–${br(s.sab)}):</strong> ${esc(a)}</li>`).join('')).join('')+'</ul>':'<p class="dica" style="margin:0">Nenhum conflito: cada técnico da equipe do sábado tem exatamente uma folga na semana.</p>'}</div>
@@ -184,9 +188,10 @@ function vColab(){
 function vDia(){
   if(!diaSel){const h=hoje();diaSel=h<S[0].dom||h>S[S.length-1].sab?add(S[0].dom,1):h}
   const inf=infoDia(diaSel),k=fmt(diaSel);
-  const nav=`<div class="nav-dia"><button class="btn" data-a="dia-mov" data-n="-1">◀ Anterior</button><input type="date" id="dia-input" value="${k}" aria-label="Data"><button class="btn" data-a="dia-mov" data-n="1">Próximo ▶</button><button class="btn" data-a="dia-hoje">Hoje</button><button class="btn" data-a="cel" data-k="${k}">✏️ Editar dia</button></div>`;
+  const acaoDia=!somenteLeitura||inf?.folga.length?`<button class="btn" data-a="cel" data-k="${k}">${somenteLeitura?'Ver folgas':'✏️ Editar dia'}</button>`:'';
+  const nav=`<div class="nav-dia"><button class="btn" data-a="dia-mov" data-n="-1">◀ Anterior</button><input type="date" id="dia-input" value="${k}" aria-label="Data"><button class="btn" data-a="dia-mov" data-n="1">Próximo ▶</button><button class="btn" data-a="dia-hoje">Hoje</button>${acaoDia}</div>`;
   const extras=(FER.get(k)||[]).map(f=>pillTipo(f.tipo)+' '+esc(f.nome)).concat((EVT.get(k)||[]).map(e=>pillTipo('evento')+' '+esc(e.titulo))).join('<br>');
-  if(!inf)return `<div class="card"><h3>Quem trabalha — ${esc(longa(diaSel))}</h3>${nav}${extras?`<p>${extras}</p>`:''}<p class="dica">Esta data está fora do período da escala (${brA(S[0].dom)} a ${brA(S[S.length-1].sab)}). Aumente a quantidade de semanas em Ajustes.</p></div>`;
+  if(!inf)return `<div class="card"><h3>Quem trabalha — ${esc(longa(diaSel))}</h3>${nav}${extras?`<p>${extras}</p>`:''}<p class="dica">Esta data está fora do período da escala (${brA(S[0].dom)} a ${brA(S[S.length-1].sab)}).${somenteLeitura?'':' Aumente a quantidade de semanas em Ajustes.'}</p></div>`;
   const li=a=>a.length?'<ul>'+a.map(n=>`<li>${marca(n)}</li>`).join('')+'</ul>':'<p class="dica" style="margin:0">Ninguém</p>';
   const gr=a=>a.length?a.map(([s,p])=>`<p style="margin:0 0 4px"><strong>${esc(s)}:</strong> ${p.map(marca).join(', ')}</p>`).join(''):'<p class="dica" style="margin:0">Ninguém</p>';
   const dow=diaSel.getDay();
@@ -277,8 +282,22 @@ function desfazer(){if(!hist.length||somenteLeitura||carregando)return;const a=e
 function modal(html){$('#modal-corpo').innerHTML=html;$('#modal').hidden=false;const f=$('#modal-corpo').querySelector('input,textarea,button');f&&f.focus()}
 function fechar(){$('#modal').hidden=true}
 
+function abrirFolgas(dt){
+  const nomes=infoDia(dt)?.folga||[];
+  if(!nomes.length)return;
+  const fotos=JSON.parse($('#fotos-escala').textContent);
+  const cards=nomes.map(nome=>{
+    const chave=nome.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
+    const foto=has(fotos,chave)?fotos[chave]:'/static/avatar-padrao.svg';
+    return `<li><img src="${esc(foto)}" alt="" width="56" height="56"><span>${esc(nome)}</span></li>`;
+  });
+  modal(`<h3>Folgas de ${esc(longa(dt))}</h3><ul class="folgas-consulta">${cards.join('')}</ul>
+    <div class="acoes-modal"><button class="btn" data-a="fechar">Fechar</button></div>`);
+}
+
 function abrirData(k){
   const dt=parse(k);if(!dt)return;const s=semanaDe(dt),dow=dt.getDay();
+  if(somenteLeitura)return abrirFolgas(dt);
   let sec='';
   if(s&&dow>=1&&dow<=5){const d=dow-1,x=s.dias[d];
     const nomes=(s.T==='nenhuma'?['verde','amarela']:[s.T]).flatMap(t=>est.equipes[t].membros);
