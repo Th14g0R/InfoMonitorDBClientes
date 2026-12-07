@@ -2186,6 +2186,85 @@ O cliente loja-critica esta a mais de 1 dia sem bkp - status ERRO 2026-10-09 10:
             conn.execute("DELETE FROM ausencias WHERE funcionario_id = ?", (funcionario_id,))
             conn.execute("DELETE FROM funcionarios WHERE id = ?", (funcionario_id,))
 
+    def test_ausencia_lancamento_coletivo_atomico(self):
+        with closing(self.horarios.get_db()) as conn, conn:
+            ids = [conn.execute("INSERT INTO funcionarios (nome, ativo) VALUES (?, 1)", (f'Coletivo {n}',)).lastrowid for n in range(3)]
+        base = {'csrf_token': self.token, 'motivo': 'Implantação Externa', 'data_inicio': '2026-11-02', 'data_fim': '2026-11-04'}
+        try:
+            # Vários funcionários (com um repetido) num único lançamento: uma ausência por pessoa.
+            resp = self.client.post('/horarios/salvar_ausencia', data={**base, 'funcionario_id': [str(ids[0]), str(ids[1]), str(ids[0])]})
+            self.assertEqual(resp.status_code, 302)
+            with closing(self.horarios.get_db()) as conn:
+                linhas = conn.execute("SELECT funcionario_id FROM ausencias WHERE motivo = 'Implantação Externa' ORDER BY funcionario_id").fetchall()
+            self.assertEqual([l[0] for l in linhas], sorted(ids[:2]))
+
+            # Um id inexistente cancela o lançamento inteiro (nenhuma linha nova).
+            resp = self.client.post('/horarios/salvar_ausencia', data={**base, 'motivo': 'Atomico', 'funcionario_id': [str(ids[2]), '999999']})
+            self.assertEqual(resp.status_code, 302)
+            with closing(self.horarios.get_db()) as conn:
+                self.assertIsNone(conn.execute("SELECT 1 FROM ausencias WHERE motivo = 'Atomico'").fetchone())
+
+            # Nenhum funcionário marcado: recusa.
+            resp = self.client.post('/horarios/salvar_ausencia', data={**base, 'motivo': 'Vazio'}, follow_redirects=True)
+            self.assertIn('Preencha todos os campos obrigatórios', resp.text)
+
+            # Edição continua aceitando um único funcionário e recusa vários.
+            with closing(self.horarios.get_db()) as conn:
+                aus_id = conn.execute("SELECT id FROM ausencias WHERE funcionario_id = ? AND motivo = 'Implantação Externa'", (ids[0],)).fetchone()[0]
+            resp = self.client.post('/horarios/salvar_ausencia', data={**base, 'id': aus_id, 'motivo': 'Editada', 'funcionario_id': [str(ids[0]), str(ids[1])]}, follow_redirects=True)
+            self.assertIn('apenas um funcionário', resp.text)
+            resp = self.client.post('/horarios/salvar_ausencia', data={**base, 'id': aus_id, 'motivo': 'Editada', 'funcionario_id': str(ids[2])})
+            self.assertEqual(resp.status_code, 302)
+            with closing(self.horarios.get_db()) as conn:
+                self.assertEqual(tuple(conn.execute("SELECT funcionario_id, motivo FROM ausencias WHERE id = ?", (aus_id,)).fetchone()), (ids[2], 'Editada'))
+        finally:
+            with closing(self.horarios.get_db()) as conn, conn:
+                conn.executemany("DELETE FROM ausencias WHERE funcionario_id = ?", [(i,) for i in ids])
+                conn.executemany("DELETE FROM funcionarios WHERE id = ?", [(i,) for i in ids])
+
+    def test_horarios_cadastro_em_pagina_propria_e_selecao_multipla(self):
+        with closing(self.horarios.get_db()) as conn, conn:
+            fid = conn.execute("INSERT INTO funcionarios (nome, ativo) VALUES ('Selecao Multipla', 1)").lastrowid
+        try:
+            pagina = self.client.get('/horarios').text
+            self.assertIn('href="/horarios/novo_funcionario"', pagina)
+            self.assertNotIn('form-funcionario', pagina)
+            self.assertIn(f'<input type="checkbox" name="funcionario_id" value="{fid}">', pagina)
+            self.assertIn('data-selecao-ausentes', pagina)
+            self.assertIn('faixa-pagina', pagina)
+
+            novo = self.client.get('/horarios/novo_funcionario')
+            self.assertEqual(novo.status_code, 200)
+            self.assertIn('action="/horarios/salvar_funcionario"', novo.text)
+            self.assertIn('Cadastrar funcionário', novo.text)
+            self.assertIn('name="id" value=""', novo.text)
+
+            edicao = self.client.get(f'/horarios/editar_funcionario/{fid}').text
+            self.assertIn('Salvar alterações', edicao)
+            self.assertIn(f'name="id" value="{fid}"', edicao)
+
+            visitante = self.app.test_client().get('/horarios/novo_funcionario')
+            self.assertEqual(visitante.status_code, 302)
+            self.assertIn('/admin/login', visitante.headers['Location'])
+        finally:
+            with closing(self.horarios.get_db()) as conn, conn:
+                conn.execute("DELETE FROM funcionarios WHERE id = ?", (fid,))
+
+    def test_largura_padrao_das_paginas_com_menu(self):
+        raiz = Path(__file__).resolve().parent.parent
+        ui = (raiz / 'static' / 'ui.css').read_text(encoding='utf-8')
+        self.assertIn('--largura-pagina: 1440px', ui)
+        self.assertIn('--recuo-pagina:', ui)
+        for css in ('agentes.css', 'escala.css'):
+            self.assertIn('var(--recuo-pagina', (raiz / 'static' / css).read_text(encoding='utf-8'), css)
+        for tpl in ('certificados.html', 'cnpj.html'):
+            texto = (raiz / 'templates' / tpl).read_text(encoding='utf-8')
+            self.assertNotRegex(texto, r'max-width: 1(280|400)px', tpl)
+        # Cache busting: todas as páginas que versionam ui.css apontam para a versão nova.
+        for arquivo in ['bancos.py', 'horarios.py', *[f'templates/{t}' for t in ('agentes.html', 'certificados.html', 'cnpj.html', 'editar_evento.html', 'editar_funcionario.html', 'escala.html')]]:
+            texto = (raiz / arquivo).read_text(encoding='utf-8')
+            self.assertNotRegex(texto, r"ui\.css(\?v=|', v=')menu-20261023-1", arquivo)
+
     def test_exclusao_cargo_e_jornada_com_vinculo(self):
         with closing(self.horarios.get_db()) as conn, conn:
             cargo_id = conn.execute("INSERT INTO cargos (nome) VALUES ('Cargo Vinculado Teste')").lastrowid

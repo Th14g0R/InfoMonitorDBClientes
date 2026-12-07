@@ -1958,7 +1958,7 @@ HTML_LAYOUT = """
     </style>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
@@ -3130,7 +3130,7 @@ HTML_ADMIN = r"""
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
 <script src="{{ url_for('static', filename='admin-destino.js') }}" defer></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
@@ -4173,7 +4173,7 @@ HTML_REDEFINIR = r"""
     <title>Redefinir Senha</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ url_for('static', filename='csrf.js') }}"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
     <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
@@ -4264,7 +4264,7 @@ HTML_LOGIN = r"""
     <title>Acesso Admin</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ url_for('static', filename='csrf.js') }}"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
     <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
@@ -4304,6 +4304,11 @@ HTML_LOGIN = r"""
                     </div>
                 </div>
 
+                <label style="display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2);">
+                    <input type="checkbox" name="lembrar" value="1">
+                    Lembrar de mim
+                </label>
+
                 <button type="submit" class="btn btn-solid btn-full" style="margin-top: var(--space-2);">Entrar</button>
                 {% if allow_register %}
                 <a href="/admin/register" class="btn btn-primary btn-full" style="margin-top: var(--space-2);">Criar Nova Conta</a>
@@ -4324,7 +4329,7 @@ HTML_ESQUECI_SENHA = r"""
     <title>Recuperar Senha</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ url_for('static', filename='csrf.js') }}"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
     <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
@@ -4383,7 +4388,7 @@ HTML_REGISTER = r"""
     </style>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
@@ -4480,7 +4485,7 @@ def admin_login():
 
         limpar_falhas_login()
         session.clear()
-        session.permanent = True
+        session.permanent = request.form.get('lembrar') == '1'
         session['user_id'] = user_id
         session['user_nome'] = nome_para_assinatura(nome)
         session['eh_master'] = eh_master
@@ -5435,7 +5440,7 @@ HTML_IMPORTAR_LOJAS = r"""
     </style>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
@@ -5801,7 +5806,7 @@ HTML_ATUALIZAR_LOJAS_INFO = r"""
     </style>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
@@ -6719,7 +6724,7 @@ HTML_BACKUPS_FTP = """
     </style>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>

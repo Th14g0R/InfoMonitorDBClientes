@@ -118,6 +118,22 @@
   --shadow-focus: 0 0 0 3px rgba(96, 165, 250, 0.5);
 }
 
+/* ---------- LARGURA PADRÃO DAS PÁGINAS ----------
+   Mesma largura útil e margens laterais em todas as páginas com o menu.
+   --recuo-pagina centraliza o conteúdo com padding, então fundos e barras
+   fixas continuam ocupando a largura inteira da janela. */
+:root {
+  --largura-pagina: 1440px;
+  --margem-pagina: clamp(12px, 3vw, 40px);
+  --recuo-pagina: max(var(--margem-pagina), calc((100% - var(--largura-pagina)) / 2));
+}
+.faixa-pagina { padding-inline: var(--recuo-pagina) !important; box-sizing: border-box; }
+/* Página principal (servidores, /todos, /inativos, /historico...) */
+body > .topo-fixo#painelTopo,
+body > .container#conteudo-principal { padding-inline: var(--recuo-pagina); }
+/* Status de Backups FTP: o body tem padding próprio */
+html body:has(> .navegacao-servidores ~ .topo) { padding-inline: var(--recuo-pagina); }
+
 /* ---------- RESET & BASE ---------- */
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -1101,6 +1117,14 @@ tr:hover { background-color: var(--cor-superficie-hover); }
 .participante-form { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: var(--space-3); align-items: end; margin-top: var(--space-3); }
 .selecao-funcionarios { grid-column: span 5; min-width: 0; margin: 0; padding: var(--space-3); border: 1px solid var(--cor-borda); border-radius: var(--raio-md); }
 .selecao-funcionarios legend { padding: 0 var(--space-1); font-weight: 600; }
+.selecao-ausentes { grid-column: 1 / -1; min-width: 0; margin: 0; padding: var(--space-3); border: 1px solid var(--cor-borda); border-radius: var(--raio-md); }
+.selecao-ausentes legend { padding: 0 var(--space-1); font-weight: 600; }
+.lista-ausentes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-1) var(--space-3); max-height: 220px; overflow-y: auto; margin-bottom: var(--space-2); padding: var(--space-1); }
+.opcao-ausente { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 2px var(--space-2); border-radius: var(--raio-sm); cursor: pointer; font-size: var(--font-size-sm); }
+.opcao-ausente:hover { background: var(--cor-superficie-hover); }
+.opcao-ausente input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--cor-primaria); }
+.opcao-ausente:has(input:checked) { background: var(--cor-primaria-clara); font-weight: 600; }
+.opcao-ausente:has(input:focus-visible) { outline: 2px solid var(--cor-primaria); outline-offset: 1px; }
 .selecao-toolbar { display: flex; min-height: 32px; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); color: var(--cor-texto-suave); }
 .participante-externo { grid-column: span 3; }.participante-genero { grid-column: span 2; }.participante-submit { grid-column: span 2; min-height: 42px; }
 .funcionario-multiplo { width: 100%; min-height: 9rem; }

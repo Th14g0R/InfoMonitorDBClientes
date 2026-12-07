@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Editar funcionário — InfoMonitor</title>
+    <title>{{ "Novo funcionário" if novo else "Editar funcionário" }} — InfoMonitor</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
-    <link rel="stylesheet" href="/static/ui.css?v=menu-20261023-1">
+    <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
     <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
     <script src="/static/csrf.js"></script>
     <script src="/static/ui.js?v=menu-20261023-1" defer></script>
@@ -18,20 +18,20 @@
 <main id="conteudo-principal" class="container-sm" style="margin-top: 16px; margin-bottom: 32px; padding: 0 var(--space-4);">
     <div class="nav-bar" style="flex-wrap: wrap; gap: var(--space-3);">
         <div class="d-flex align-center gap-2">
-            <h2 style="margin: 0; font-size: clamp(1.25rem, 3vw, 1.5rem); font-weight: 750;">✏️ Editar Funcionário</h2>
+            <h2 style="margin: 0; font-size: clamp(1.25rem, 3vw, 1.5rem); font-weight: 750;">{{ "➕ Novo Funcionário" if novo else "✏️ Editar Funcionário" }}</h2>
         </div>
         <div>
             <a href="/horarios#secao-equipe" class="btn btn-secondary">⬅️ Voltar aos Horários</a>
         </div>
     </div>
     <div class="card">
-        <p class="text-muted" style="margin-bottom: var(--space-4);">Altere a equipe, jornada e participação aos sábados e domingos do colaborador.</p>
+        <p class="text-muted" style="margin-bottom: var(--space-4);">{{ "Cadastre o colaborador com equipe, jornada e participação aos sábados e domingos." if novo else "Altere a equipe, jornada e participação aos sábados e domingos do colaborador." }}</p>
         <form action="{{ url_for('horarios.salvar_funcionario') }}" method="POST" enctype="multipart/form-data" class="form-grid">
             {% include 'campos_funcionario.html' %}
             <div class="acoes" style="grid-column: 1 / -1; margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--cor-borda); display: flex; flex-direction: column; gap: var(--space-3);">
-                <p class="text-muted" style="font-size: var(--font-size-xs); margin: 0;">As escalas já registradas são preservadas. Revise as datas futuras se a disponibilidade mudar.</p>
+                {% if not novo %}<p class="text-muted" style="font-size: var(--font-size-xs); margin: 0;">As escalas já registradas são preservadas. Revise as datas futuras se a disponibilidade mudar.</p>{% endif %}
                 <div class="d-flex gap-2" style="flex-wrap: wrap;">
-                    <button type="submit" class="btn btn-primary">Salvar alterações</button>
+                    <button type="submit" class="btn btn-primary">{{ "Cadastrar funcionário" if novo else "Salvar alterações" }}</button>
                     <a href="/horarios#secao-equipe" class="btn btn-secondary">Cancelar</a>
                 </div>
             </div>

@@ -539,7 +539,7 @@ HTML_INTERFACE = """
     </style>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
@@ -550,12 +550,12 @@ HTML_INTERFACE = """
     <!-- Overlay para focus trap em modais -->
     <div class="focus-trap-overlay" aria-hidden="true"></div>
 
-    <div class="topo-horarios" style="position: sticky; top: 0; z-index: var(--z-sticky, 100); background: var(--cor-superficie); border-bottom: 1px solid var(--cor-borda); padding: 12px 20px 8px 20px;">
+    <div class="topo-horarios faixa-pagina" style="position: sticky; top: 0; z-index: var(--z-sticky, 100); background: var(--cor-superficie); border-bottom: 1px solid var(--cor-borda); padding: 12px 20px 8px 20px;">
         <h2 style="margin: 0 0 6px 0; font-size: 1.3rem;">🗓️ Controle de Horários, Cobertura e Rodízio</h2>
         {% include 'menu_navegacao.html' %}
     </div>
 
-    <div style="background: var(--cor-superficie); border-bottom: 1px solid var(--cor-borda); padding: 8px 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+    <div class="faixa-pagina" style="background: var(--cor-superficie); border-bottom: 1px solid var(--cor-borda); padding: 8px 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
         <span style="font-weight: 600; font-size: 0.85rem; color: var(--cor-texto-suave);">Seções:</span>
         <a href="#secao-escala-sabado" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.82rem;">📅 Sábados</a>
         <a href="#secao-cobertura" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.82rem;">📊 Cobertura</a>
@@ -567,7 +567,7 @@ HTML_INTERFACE = """
         {% if pode_editar_horarios() %}<a href="#secao-cargos-jornadas" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.82rem;">💼 Cargos e Jornadas</a>{% endif %}
     </div>
 
-    <div id="conteudo-principal" class="pagina-equipe-{{ cor_equipe_dia|lower }}" role="main">
+    <div id="conteudo-principal" class="pagina-equipe-{{ cor_equipe_dia|lower }} faixa-pagina" role="main" style="padding-top: var(--space-5); padding-bottom: var(--space-6);">
 
     {% with messages = get_flashed_messages() %}
       {% if messages %}
@@ -962,10 +962,20 @@ HTML_INTERFACE = """
         {% if pode_editar_horarios() %}
             <form action="/horarios/salvar_ausencia" method="POST" class="form-grid" style="margin-bottom: 20px;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <select name="funcionario_id" required class="form-select">
-                    <option value="">Selecione o Técnico...</option>
-                    {% for f in funcionarios %}{% if f[11] == 1 %}<option value="{{ f[0] }}">{{ f[1] }}</option>{% endif %}{% endfor %}
-                </select>
+                <fieldset class="selecao-ausentes" data-selecao-ausentes>
+                    <legend>Funcionários ausentes</legend>
+                    <div class="selecao-toolbar">
+                        <small id="ausentes-contagem" aria-live="polite">Nenhum selecionado</small>
+                        <span class="d-flex gap-2">
+                            <button type="button" class="btn btn-secondary btn-sm" data-ausentes-todos>Selecionar todos</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-ausentes-limpar>Limpar</button>
+                        </span>
+                    </div>
+                    <div class="lista-ausentes" role="group" aria-describedby="ausentes-contagem">
+                        {% for f in funcionarios %}{% if f[11] == 1 %}<label class="opcao-ausente"><input type="checkbox" name="funcionario_id" value="{{ f[0] }}"> <span>{{ f[1] }}</span></label>{% endif %}{% endfor %}
+                    </div>
+                    <small class="text-muted">Marque um ou mais funcionários. Um único lançamento cria a ausência para todos os marcados.</small>
+                </fieldset>
                 <input type="text" name="motivo" placeholder="Motivo (Férias, Atestado, Licença...)" required class="form-control">
                 <div>
                     <label class="form-label">Data Início:</label>
@@ -985,6 +995,25 @@ HTML_INTERFACE = """
                 </div>
                 <button type="submit" class="btn btn-admin">Cadastrar Ausência</button>
             </form>
+            <script>
+            (function () {
+                var caixa = document.querySelector('[data-selecao-ausentes]');
+                if (!caixa) return;
+                var form = caixa.closest('form');
+                var marcas = Array.prototype.slice.call(caixa.querySelectorAll('input[type=checkbox]'));
+                var contagem = document.getElementById('ausentes-contagem');
+                function atualizar() {
+                    var n = marcas.filter(function (m) { return m.checked; }).length;
+                    contagem.textContent = n === 0 ? 'Nenhum selecionado' : (n === 1 ? '1 selecionado' : n + ' selecionados');
+                    if (marcas[0]) marcas[0].setCustomValidity(n === 0 ? 'Selecione pelo menos um funcionário.' : '');
+                }
+                caixa.querySelector('[data-ausentes-todos]').addEventListener('click', function () { marcas.forEach(function (m) { m.checked = true; }); atualizar(); });
+                caixa.querySelector('[data-ausentes-limpar]').addEventListener('click', function () { marcas.forEach(function (m) { m.checked = false; }); atualizar(); });
+                marcas.forEach(function (m) { m.addEventListener('change', atualizar); });
+                form.addEventListener('submit', function (e) { atualizar(); if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); } });
+                atualizar();
+            })();
+            </script>
         {% endif %}
 
         <form action="/horarios#secao-ausencias" method="GET" class="form-grid">
@@ -1113,11 +1142,9 @@ HTML_INTERFACE = """
         </table></div>
 
         {% if pode_editar_horarios() %}
-            <h4 style="margin-top: 20px;">➕ Cadastrar Novo Funcionário</h4>
-            <form action="/horarios/salvar_funcionario" method="POST" enctype="multipart/form-data" class="form-grid form-funcionario">
-                {% include 'campos_funcionario.html' %}
-                <button type="submit" class="btn btn-admin btn-full">Cadastrar</button>
-            </form>
+            <div class="d-flex gap-2 flex-wrap" style="margin-top: var(--space-4);">
+                <a href="{{ url_for('horarios.novo_funcionario') }}" class="btn btn-admin">➕ Cadastrar novo funcionário</a>
+            </div>
         {% endif %}
     </div>
 
@@ -1942,6 +1969,14 @@ def editar_funcionario(id):
         jornadas = conn.execute("SELECT id, descricao, tipo FROM jornadas WHERE tipo = 'Semana' ORDER BY descricao").fetchall()
     return render_template('editar_funcionario.html', funcionario=dict(funcionario), cargos=cargos, jornadas=jornadas)
 
+@horarios_bp.route('/horarios/novo_funcionario')
+@login_required
+def novo_funcionario():
+    with closing(get_db()) as conn:
+        cargos = conn.execute('SELECT id, nome FROM cargos ORDER BY nome').fetchall()
+        jornadas = conn.execute("SELECT id, descricao, tipo FROM jornadas WHERE tipo = 'Semana' ORDER BY descricao").fetchall()
+    return render_template('editar_funcionario.html', funcionario={}, cargos=cargos, jornadas=jornadas, novo=True)
+
 @horarios_bp.route('/horarios/gerar_sugestao_sabado', methods=['POST'])
 @login_required
 def gerar_sugestao_sabado():
@@ -2170,7 +2205,8 @@ def atualizar_horario_escala():
 @login_required
 def salvar_ausencia():
     ausencia_id = request.form.get('id')
-    funcionario_id = request.form.get('funcionario_id')
+    # Aceita um ou vários funcionario_id (lançamento coletivo). Clientes antigos enviam só um.
+    funcionario_ids = [v.strip() for v in request.form.getlist('funcionario_id') if v.strip()]
     motivo = request.form.get('motivo', '').strip()
     data_inicio = request.form.get('data_inicio', '').strip()
     data_fim = request.form.get('data_fim', '').strip()
@@ -2180,12 +2216,16 @@ def salvar_ausencia():
     destino_padrao = url_for('horarios.ver_horarios') + '#secao-ausencias'
     destino_voltar = destino_redirect_seguro(request.referrer, destino_padrao)
 
-    if not funcionario_id or not motivo or not data_inicio or not data_fim:
+    if not funcionario_ids or not motivo or not data_inicio or not data_fim:
         flash("Preencha todos os campos obrigatórios (Técnico, Motivo, Data Início e Data Fim).", "danger")
+        return redirect(destino_voltar)
+    if ausencia_id and len(funcionario_ids) != 1:
+        flash("A edição de uma ausência aceita apenas um funcionário.", "danger")
         return redirect(destino_voltar)
 
     try:
-        f_id = int(funcionario_id)
+        ids = list(dict.fromkeys(int(v) for v in funcionario_ids))
+        f_id = ids[0]
         d_in = validar_data(data_inicio)
         d_fim = validar_data(data_fim)
         if d_in > d_fim:
@@ -2200,10 +2240,14 @@ def salvar_ausencia():
 
     try:
         with closing(get_db()) as conn, conn:
-            func = conn.execute("SELECT nome FROM funcionarios WHERE id = ?", (f_id,)).fetchone()
-            if not func:
-                flash("Funcionário selecionado não existe.", "danger")
-                return redirect(destino_voltar)
+            nomes = {}
+            for i in ids:
+                linha = conn.execute("SELECT nome FROM funcionarios WHERE id = ?", (i,)).fetchone()
+                if not linha:
+                    flash("Funcionário selecionado não existe.", "danger")
+                    return redirect(destino_voltar)
+                nomes[i] = linha['nome']
+            func = {'nome': nomes[f_id]}
 
             if ausencia_id:
                 conn.execute("""
@@ -2214,23 +2258,31 @@ def salvar_ausencia():
                 acao = 'atualizar_ausencia'
                 msg = f"Ausência de {func['nome']} atualizada com sucesso!"
             else:
+                # Todos os INSERTs ficam na mesma transação: ou grava para todos, ou para nenhum.
+                criadas = []
                 cursor = conn.cursor()
-                cursor.execute("""
-                    INSERT INTO ausencias (funcionario_id, motivo, data_inicio, data_fim, hora_inicio, hora_fim)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """, (f_id, motivo, data_inicio, data_fim, hora_inicio, hora_fim))
-                ausencia_id = cursor.lastrowid
+                for i in ids:
+                    cursor.execute("""
+                        INSERT INTO ausencias (funcionario_id, motivo, data_inicio, data_fim, hora_inicio, hora_fim)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                    """, (i, motivo, data_inicio, data_fim, hora_inicio, hora_fim))
+                    criadas.append((cursor.lastrowid, i))
+                ausencia_id = criadas[0][0]
                 acao = 'criar_ausencia'
-                msg = f"Ausência de {func['nome']} ({motivo}) cadastrada com sucesso!"
+                if len(ids) == 1:
+                    msg = f"Ausência de {func['nome']} ({motivo}) cadastrada com sucesso!"
+                else:
+                    msg = f"Ausência ({motivo}) cadastrada para {len(ids)} funcionários: {', '.join(nomes[i] for i in ids)}."
             conn.commit()
 
-        registrar_acao_admin(acao, {
-            'ausencia_id': ausencia_id,
-            'funcionario_id': f_id,
-            'motivo': motivo,
-            'data_inicio': data_inicio,
-            'data_fim': data_fim,
-        })
+        for aus_id, fid in (criadas if acao == 'criar_ausencia' else [(ausencia_id, f_id)]):
+            registrar_acao_admin(acao, {
+                'ausencia_id': aus_id,
+                'funcionario_id': fid,
+                'motivo': motivo,
+                'data_inicio': data_inicio,
+                'data_fim': data_fim,
+            })
         flash(msg, "success")
     except Exception as e:
         flash(f"Erro ao salvar ausência: {str(e)}", "danger")
@@ -2263,7 +2315,7 @@ def editar_ausencia(id):
     <meta name="csrf-token" content="{csrf_token()}">
     <title>Editar Ausência — InfoMonitor</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
-    <link rel="stylesheet" href="/static/ui.css?v=menu-20261023-1">
+    <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
     <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
     <script src="/static/csrf.js"></script>
     <script src="/static/ui.js?v=menu-20261023-1" defer></script>

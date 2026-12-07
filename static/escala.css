@@ -25,13 +25,13 @@
   --esc-in-bg: #172554; --esc-in-bd: #1e40af; --esc-in-tx: #93c5fd;
 }
 
-.topo-site-escala { padding: 12px 20px 0; }
+.topo-site-escala { padding: 12px var(--recuo-pagina) 0; }
 
 .escala-app, .escala-app * { box-sizing: border-box; min-width: 0; }
 .escala-app button, .escala-app input, .escala-app select, .escala-app textarea { font: inherit; color: inherit; }
 
 /* Topo da escala (abaixo do menu do site) */
-.escala-app .topo-fixo { background: var(--cor-fundo); padding: 12px 20px 10px; border-bottom: 1px solid var(--cor-borda); z-index: 50; }
+.escala-app .topo-fixo { background: var(--cor-fundo); padding: 12px var(--recuo-pagina) 10px; border-bottom: 1px solid var(--cor-borda); z-index: 50; }
 @media (min-width: 900px) { .escala-app .topo-fixo { position: sticky; top: 0; } }
 .escala-app .linha-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .escala-app .topo-fixo h2 { margin: 0; font-weight: 700; font-size: clamp(1.2rem, 2.5vw, 1.45rem); }
@@ -52,7 +52,7 @@
 .escala-app .box-info { background: var(--esc-in-bg); border-color: var(--esc-in-bd); color: var(--esc-in-tx); }
 
 /* Conteúdo */
-.escala-app .container { padding: 15px 20px 30px; }
+.escala-app .container { padding: 15px var(--recuo-pagina) 30px; }
 .escala-app .card h3 { margin: 0 0 12px; font-size: 1.05em; }
 .escala-app .card h4 { margin: 16px 0 8px; font-size: .95em; }
 .escala-app .dica { color: var(--cor-texto-suave); font-size: .85em; margin: 0 0 12px; }

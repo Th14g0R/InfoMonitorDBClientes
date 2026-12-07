@@ -6,7 +6,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Consulta CNPJ Pro — InfoMonitor</title>
   <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
-  <link rel="stylesheet" href="/static/ui.css?v=menu-20261023-1">
+  <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
   <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
   <script src="/static/csrf.js"></script>
   <script src="/static/ui.js?v=menu-20261023-1" defer></script>
@@ -59,7 +59,7 @@
       box-shadow: var(--shadow-sm);
     }
     .header-inner {
-      max-width: 1280px; width: 100%; margin: 0 auto; padding: 0 16px;
+      width: 100%; margin: 0 auto; padding: 0 var(--recuo-pagina);
       display: flex; align-items: center; justify-content: space-between;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
@@ -85,7 +85,7 @@
     .nav-btn:hover { background: var(--cor-superficie-hover); color: var(--cor-primaria); text-decoration: none; border-color: var(--cor-borda-forte); }
 
     main {
-      max-width: 1280px; width: 100%; margin: 0 auto; padding: 24px 16px;
+      width: 100%; margin: 0 auto; padding: 24px var(--recuo-pagina);
       flex: 1; display: flex; flex-direction: column; gap: 24px;
     }
 
