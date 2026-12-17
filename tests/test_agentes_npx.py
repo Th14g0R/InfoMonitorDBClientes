@@ -1045,7 +1045,14 @@ class RotasTest(unittest.TestCase):
 
     def test_sem_token_avisa_na_pagina(self):
         self.cliente.token = ''
-        self.assertIn('NPX_API_TOKEN', self.http.get('/agentes').text)
+        for master in (False, True):
+            with self.http.session_transaction() as sessao:
+                sessao['eh_master'] = master
+            pagina = self.http.get('/agentes').text
+            self.assertIn('Meu perfil → Integrações de telefonia', pagina)
+            self.assertNotIn('NPX_API_TOKEN', pagina)
+            self.assertNotIn('.env', pagina)
+            self.assertEqual('href="/admin/integracoes">Abrir integrações' in pagina, master)
         self.assertEqual(self.http.get('/agentes/dados').status_code, 503)
 
     def test_visitante_nao_ve_dados_sensiveis_de_chamada(self):
@@ -1438,7 +1445,7 @@ class RotasPbxIntegracaoTest(unittest.TestCase):
         resp = self.http.get('/agentes/dados')
         self.assertEqual(resp.status_code, 200)
         dados = resp.get_json()
-        self.assertEqual(dados['erroNpx'], 'NPX_API_TOKEN não configurado no .env do servidor.')
+        self.assertEqual(dados['erroNpx'], 'A integração com a NPX não está configurada. O Master pode configurá-la em Meu perfil → Integrações de telefonia.')
         self.assertTrue(dados['pbxConnection']['available'])
         # Apenas os agentes PBX registrados entram
         self.assertEqual(len(dados['agentes']), 1)
@@ -1450,7 +1457,7 @@ class RotasPbxIntegracaoTest(unittest.TestCase):
         self.coletor_pbx.cliente.configurado = False
         resp = self.http.get('/agentes/dados')
         self.assertEqual(resp.status_code, 503)
-        self.assertIn('NPX_API_TOKEN não configurado', resp.get_json()['erro'])
+        self.assertIn('Meu perfil → Integrações de telefonia', resp.get_json()['erro'])
 
     def test_npx_primeira_falha_com_pbx_busy_responde_200(self):
         # NPX configurado mas sem resposta (None) e com erro; PBX disponível -> HTTP 200

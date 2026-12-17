@@ -37,7 +37,9 @@
 
   <main class="ag-corpo">
     {% if not configurado %}
-    <div class="ag-aviso">A integração com a NPX não está configurada: defina <code>NPX_API_TOKEN</code> no arquivo <code>.env</code> do servidor e reinicie o serviço.</div>
+    <div class="ag-aviso">{{ aviso_npx }}
+      {% if session.get('eh_master') %}<a href="/admin/integracoes">Abrir integrações</a>{% endif %}
+    </div>
     {% endif %}
     <div class="resumo">
       <div class="chip"><b id="nLog">–</b>logados</div>

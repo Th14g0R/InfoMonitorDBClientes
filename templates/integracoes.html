@@ -43,13 +43,15 @@ output[data-ok=true]:not(:empty) {color:var(--cor-sucesso);background:var(--cor-
 <form method="post" action="/admin/integracoes/{{ tipo }}" autocomplete="off">
 <header><h2>{{ titulo }}</h2><span>{{ {'banco':'Salvo no painel','env':'Configurado no servidor','nenhuma':'Sem configuração'}[estado.origem] }}</span></header>
 <p>{{ descricao }}<br><small>{{ estado.ultima or 'Sem validação registrada' }}</small></p>
+<p class="dica" {% if not estado.configurado %}hidden{% endif %}>Deixe em branco os campos que deseja manter.</p>
+{% set atributos = 'placeholder="••••••••"' if estado.configurado else 'required' %}
 <div class="campos">
 {% if tipo == 'painel' %}
-<label>E-mail NPX<input type="email" name="usuario" required></label>
+<label>E-mail NPX<input type="email" name="usuario" {{ atributos|safe }}></label>
 {% endif %}
-<label>{{ 'Nova senha' if tipo == 'painel' else 'Token da API' }}<input type="password" autocomplete="new-password" name="segredo" required></label>
+<label>{{ 'Nova senha' if tipo == 'painel' else 'Token da API' }}<input type="password" autocomplete="new-password" name="segredo" {{ atributos|safe }}></label>
 {% if tipo == 'pbx' %}
-<label>Chave da API<input type="password" autocomplete="new-password" name="chave" required></label>
+<label>Chave da API<input type="password" autocomplete="new-password" name="chave" {{ atributos|safe }}></label>
 {% endif %}
 </div>
 <div class="acoes">
@@ -83,7 +85,14 @@ for (const form of document.forms) {
       output.dataset.ok = String(result.ok);
       output.textContent = result.mensagem || 'Verifique sua sessão e tente novamente.';
       if (result.ok && acao !== 'testar') {
-        if (acao === 'salvar') form.reset();
+        if (acao === 'salvar') {
+          form.reset();
+          form.querySelectorAll('.campos input').forEach(input => {
+            input.required = false;
+            input.placeholder = '••••••••';
+          });
+          form.querySelector('.dica').hidden = false;
+        }
         form.querySelector('span').textContent = result.estado.origem === 'banco' ? 'Salvo no painel' : 'Configurado no servidor';
         form.querySelector('small').textContent = result.estado.ultima || 'Reconectado agora';
       }

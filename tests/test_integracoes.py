@@ -56,6 +56,13 @@ class IntegracoesTest(unittest.TestCase):
         return self.http.post('/admin/integracoes/' + tipo,
                               data=dict(acao=acao, csrf_token='teste', **dados))
 
+    def test_mascara_env_e_exige_campos_sem_credencial(self):
+        pagina = self.http.get('/admin/integracoes').text
+        for valor in ('anterior', 'antiga', 'a@example.org'):
+            self.assertNotIn(valor, pagina)
+        self.assertEqual(pagina.count('placeholder="••••••••"'), 3)
+        self.assertEqual(pagina.count(' required>'), 2)
+
     def test_acesso_e_csrf(self):
         self.assertIn(self.http.post('/admin/integracoes/pbx').status_code, (400, 403))
         db = self.conectar()
@@ -75,6 +82,9 @@ class IntegracoesTest(unittest.TestCase):
         self.iniciar()
         pagina = self.http.get('/admin/integracoes').get_data(as_text=True)
         self.assertIn('NossaTelecom', pagina)
+        self.assertEqual(pagina.count('placeholder="••••••••"'), 5)
+        self.assertNotIn(' required>', pagina)
+        self.assertTrue(self.enviar('pbx', 'testar', segredo='', chave='').json['ok'])
         self.assertEqual(self.bp.coletor_pbx.cliente.token, dados['segredo'])
         self.assertTrue(self.enviar('pbx', 'reconectar').json['ok'])
         for valor in dados.values():

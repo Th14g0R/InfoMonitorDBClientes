@@ -1041,6 +1041,9 @@ def alterar_prioridade(cliente_painel, dados, coletor=None):
     return cliente_painel.executar('update_penalty', {'code': codigo, 'queue': fila, 'penalty': raw_pen})
 
 
+AVISO_NPX = 'A integração com a NPX não está configurada. O Master pode configurá-la em Meu perfil → Integrações de telefonia.'
+
+
 def configurar_agentes(bp, conectar, tem_permissao, cliente=None, cliente_painel=None, coletor_pbx=None):
     cliente = cliente or ClienteNpx()
     cliente_painel = cliente_painel or ClientePainelNpx()
@@ -1153,7 +1156,7 @@ def configurar_agentes(bp, conectar, tem_permissao, cliente=None, cliente_painel
 
     @bp.route('/agentes', endpoint='agentes')
     def pagina_agentes():
-        return render_template('agentes.html', pode_gerenciar=pode(), configurado=cliente.configurado,
+        return render_template('agentes.html', pode_gerenciar=pode(), configurado=cliente.configurado, aviso_npx=AVISO_NPX,
                                layout_inicial=layout.obter())
 
     @bp.route('/agentes/dados', endpoint='agentes_dados')
@@ -1163,7 +1166,7 @@ def configurar_agentes(bp, conectar, tem_permissao, cliente=None, cliente_painel
 
         # Sem ambas configuradas: mantém o 503 original
         if not npx_configurado and not pbx_configurado:
-            return jsonify(erro='NPX_API_TOKEN não configurado no .env do servidor.'), 503
+            return jsonify(erro=AVISO_NPX), 503
 
         # Inicia PBX antes e de forma independente de coletor.dados()
         status_pbx = {'configured': False, 'available': False, 'error': None}
@@ -1176,7 +1179,7 @@ def configurar_agentes(bp, conectar, tem_permissao, cliente=None, cliente_painel
         # Se NPX não configurado mas PBX configurado: responde 200 com dados PBX
         if not npx_configurado:
             em = datetime.now(FUSO)
-            erro_npx = 'NPX_API_TOKEN não configurado no .env do servidor.'
+            erro_npx = AVISO_NPX
             todos_agentes = coletor_pbx.obter_agentes_pbx_only(set()) if pbx_disponivel else []
             return _responder_dados(todos_agentes, em, erro_npx, status_pbx, waiting_calls=None)
 
