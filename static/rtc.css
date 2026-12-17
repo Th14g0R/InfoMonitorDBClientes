@@ -7,37 +7,41 @@
    layout do site, (5) tema escuro do ui.js ([data-theme="dark"]).
    ===================================================================== */
 
-/* ---------- (1) Cabeçalho do site (padrão /cnpj) ---------- */
+/* ---------- (1) Cabeçalho do site: barra única, compacta e fixa ---------- */
+/* --rtc-topo = altura da barra; a barra lateral e o título da RTC grudam logo abaixo. */
+:root { --rtc-topo: 47px; }
 .rtc-site-header {
-  position: relative; z-index: 70;
+  position: sticky; top: 0; z-index: 1000;
   background: var(--cor-superficie);
   border-bottom: 1px solid var(--cor-borda);
-  padding: 10px 0;
-  display: flex; flex-direction: column;
   box-shadow: var(--shadow-sm);
+  padding: 6px 12px;
 }
+.rtc-site-header-inner { width: 100%; min-width: 0; }
+.rtc-site-header .navegacao-servidores { flex-wrap: nowrap; gap: 4px; padding: 0; }
+.rtc-site-header .navegacao-servidores > .btn,
+.rtc-site-header .navegacao-servidores > .menu-acoes > summary.btn,
+.rtc-site-header .menu-direita > .btn,
+.rtc-site-header .menu-direita > .menu-acoes > summary.btn,
+.rtc-site-header .theme-toggle {
+  min-height: 34px; height: 34px; padding: 0 8px; font-size: 12.5px; gap: 4px;
+}
+.rtc-site-header .theme-toggle { width: 34px; padding: 0; justify-content: center; }
+.rtc-site-header .seletor-servidor select { height: 34px; max-width: 185px; padding: 0 24px 0 8px; font-size: 12.5px; }
+.rtc-site-header .validador-pill { min-height: 34px; padding: 2px 5px; gap: 3px; }
+.rtc-site-header .validador-senha-pill { height: 26px; padding: 0 6px; }
+.rtc-site-header .validador-pill-input { height: 26px; width: 66px; }
+.rtc-site-header .menu-conta .nome-conta { max-width: 96px; }
+.rtc-site-header .menu-direita { gap: 4px; }
 .rtc-site-header a[href="/rtc"][aria-current="page"] {
   background: var(--cor-primaria-escura); color: #fff;
 }
-.rtc-site-header-inner {
-  width: 100%; margin: 0 auto; padding: 0 var(--recuo-pagina);
-  display: flex; align-items: center; justify-content: space-between; min-width: 0;
+/* Telas sem espaço para tudo em uma linha: volta a quebrar e deixa de ser fixa. */
+@media (max-width: 1419px) {
+  :root { --rtc-topo: 0px; }
+  .rtc-site-header { position: relative; }
+  .rtc-site-header .navegacao-servidores { flex-wrap: wrap; }
 }
-.rtc-site-header-inner + .rtc-site-header-inner { margin-top: 8px; }
-.rtc-site-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.rtc-site-brand-icon {
-  width: 40px; height: 40px; flex: 0 0 40px; border-radius: 10px;
-  background: linear-gradient(135deg, var(--cor-primaria), #0891b2);
-  display: flex; align-items: center; justify-content: center;
-  color: #fff; font-weight: 800; font-size: 14px; letter-spacing: -.3px;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-}
-.rtc-site-brand-title { font-size: 18px; font-weight: 700; color: var(--cor-texto); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.rtc-site-brand-tag {
-  font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
-  background: var(--cor-primaria-clara); color: var(--cor-primaria); border: 1px solid var(--cor-primaria); text-transform: uppercase;
-}
-.rtc-site-brand-sub { font-size: 11px; color: var(--cor-texto-suave); }
 
 /* ---------- (2) Neutraliza regras globais do ui.css dentro do RTC ---------- */
 .rtc-app { display: block; min-width: 0; }
@@ -410,10 +414,32 @@
    presa ao topo enquanto o conteúdo rola, abaixo do cabeçalho do site. */
 .rtc-app .app { min-height: calc(100vh - 60px); }
 .rtc-app .sidebar {
-  position: sticky; top: 0; align-self: flex-start;
-  height: 100vh; flex: 0 0 258px; z-index: 30;
+  position: sticky; top: var(--rtc-topo); align-self: flex-start;
+  height: calc(100vh - var(--rtc-topo)); flex: 0 0 258px; z-index: 30;
 }
+.rtc-app .topbar { top: var(--rtc-topo); }
 .rtc-app .main { margin-left: 0; }
+/* Menos rolagem: espaçamentos mais enxutos que os do protótipo, sem mudar a ordem nem o conteúdo. */
+@media (min-width: 1025px) {
+  .rtc-app .topbar { padding: 8px 24px; }
+  .rtc-app .content { padding: 16px 24px 40px; }
+}
+.rtc-app .page-head { margin-bottom: 14px; }
+.rtc-app .page-head h2 { font-size: 21px; }
+.rtc-app .grid { gap: 12px; }
+.rtc-app .card-pad { padding: 16px 18px; }
+.rtc-app .card-h { padding: 12px 18px; }
+.rtc-app .hero { padding: 18px 22px; }
+.rtc-app .hero h2 { font-size: 23px; }
+.rtc-app .hero p { margin-top: 6px; }
+.rtc-app .hero-stats { margin-top: 14px; }
+.rtc-app .hero-stat { padding: 10px 13px; }
+.rtc-app .kpi { padding: 14px 16px 12px; }
+.rtc-app .kpi .k-ico { margin-bottom: 8px; width: 30px; height: 30px; }
+.rtc-app .kpi .k-num { font-size: 25px; }
+.rtc-app .kpi .k-foot { margin-top: 6px; padding-top: 6px; }
+.rtc-app .nav-item { padding: 7px 11px; }
+.rtc-app .nav-label { margin: 12px 10px 5px; }
 .rtc-app .topbar { z-index: 20; }
 /* Filtros da Tabela NCM: a grade original exige ~870px e estoura o card
    em telas menores (também no protótipo). Abaixo de 1360px ela passa a quebrar linha. */
@@ -432,10 +458,6 @@
   .rtc-app .side-overlay {
     position: sticky; top: 0; height: 100dvh; flex: 0 0 100%; margin-right: -100%; z-index: 25;
   }
-}
-@media (max-width: 560px) {
-  .rtc-site-header-inner { padding: 0 12px; }
-  .rtc-site-brand-title { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rtc-app *, .rtc-app *::before, .rtc-app *::after { animation: none !important; transition: none !important; }
