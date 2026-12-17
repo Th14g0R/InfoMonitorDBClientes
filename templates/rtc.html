@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Sistema de Reforma Tributária por NCM 2027 — InfoMonitor</title>
+  <meta name="description" content="Consulta de IBS, CBS e Imposto Seletivo por NCM, com simulação de valores e enquadramento tributário.">
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+  <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
+  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
+  <link rel="stylesheet" href="/static/rtc.css?v=rtc-20261217-1">
+  <script src="/static/csrf.js"></script>
+  <script src="/static/ui.js?v=menu-20261023-1" defer></script>
+  <script src="/static/rtc.js?v=rtc-20261217-1" defer></script>
+</head>
+<body>
+  <a href="#rtc-conteudo" class="skip-link">Pular para o conteúdo principal</a>
+  <header class="rtc-site-header no-print">
+    <div class="rtc-site-header-inner">
+      <div class="rtc-site-brand">
+        <div class="rtc-site-brand-icon" aria-hidden="true">RT</div>
+        <div>
+          <div class="rtc-site-brand-title">Reforma Tributária <span class="rtc-site-brand-tag">RTC</span></div>
+          <div class="rtc-site-brand-sub">InfoMonitor · NCM · IBS · CBS · IS</div>
+        </div>
+      </div>
+    </div>
+    <div class="rtc-site-header-inner">
+      {% include 'menu_navegacao.html' %}
+    </div>
+  </header>
+
+<div class="rtc-app" id="rtc-conteudo">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-percent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="17" r="2.6"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l1.6-4.2A3 3 0 018.4 7h7.2a3 3 0 012.8 1.8L20 13"/><path d="M3 13h18v5H3z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 012-2h6a2 2 0 012 2v16"/><path d="M4 13h10M3 21h12"/><path d="M14 8h2.5a2 2 0 012 2v6a2 2 0 004 0V9l-3-3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V4h9l8.6 8.6a2 2 0 010 2.8z"/><circle cx="7.6" cy="7.6" r="1.4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6M10 14L21 3"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M12 11h2M16 11h2M8 15h2M12 15h2M16 15h2M8 19h6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <nav class="nav" id="nav">
+      <div class="nav-label">Visão geral</div>
+      <button class="nav-item active" data-view="painel"><svg><use href="#i-grid"/></svg>Painel</button>
+      <div class="nav-label">Consulta</div>
+      <button class="nav-item" data-view="consulta"><svg><use href="#i-search"/></svg>Consulta por NCM</button>
+      <button class="nav-item" data-view="produtos"><svg><use href="#i-box"/></svg>Meus Produtos</button>
+      <div class="nav-label">Base de dados</div>
+      <button class="nav-item" data-view="tabela"><svg><use href="#i-table"/></svg>Tabela NCM</button>
+      <button class="nav-item" data-view="enquadramentos"><svg><use href="#i-layers"/></svg>Enquadramentos</button>
+      <button class="nav-item" data-view="cclasstrib"><svg><use href="#i-tag"/></svg>cClassTrib</button>
+      <div class="nav-label">Tributos</div>
+      <button class="nav-item" data-view="seletivo"><svg><use href="#i-percent"/></svg>Imposto Seletivo</button>
+      <button class="nav-item" data-view="veiculos"><svg><use href="#i-car"/></svg>Calculadora de Veículos</button>
+      <button class="nav-item" data-view="combustiveis"><svg><use href="#i-fuel"/></svg>Combustíveis</button>
+      <div class="nav-label">Sistema</div>
+      <button class="nav-item" data-view="parametros"><svg><use href="#i-sliders"/></svg>Parâmetros</button>
+      <button class="nav-item" data-view="leia"><svg><use href="#i-book"/></svg>Leia-me e fontes</button>
+    </nav>
+    <div class="side-foot">
+      <b id="sideCount">10.516 códigos NCM</b><br>
+      Alíquotas de 2027 · dados de 13/12/2026
+    </div>
+  </aside>
+  <div class="side-overlay" id="sideOverlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="btnMenu" aria-label="Abrir menu"><svg><use href="#i-menu"/></svg></button>
+      <div class="tb-title">
+        <h1 id="tbTitle">Painel</h1>
+        <div class="tb-sub" id="tbSub">Panorama da reforma tributária por NCM</div>
+      </div>
+      <div class="tb-right">
+        <div class="year-chip"><span class="dot"></span> Ano <span id="yearChip">2027</span></div>
+        <button class="btn btn-sm no-print" onclick="window.print()"><svg><use href="#i-printer"/></svg> Imprimir</button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ================= PAINEL ================= -->
+      <section class="view active" id="view-painel">
+        <div class="hero" style="margin-bottom:18px">
+          <div class="eyebrow">Reforma Tributária · Referência 2027</div>
+          <h2>Panorama da tributação por NCM</h2>
+          <p>Consulte o tratamento de IBS, CBS e Imposto Seletivo de cada código, simule o valor dos tributos e confira a lista completa de enquadramentos — tudo em um só lugar, sem depender da planilha.</p>
+          <div class="hero-stats">
+            <div class="hero-stat"><div class="n" id="heroNcm">10.516</div><div class="l">Códigos NCM</div></div>
+            <div class="hero-stat"><div class="n" id="hero100">444</div><div class="l">Redução de 100%</div></div>
+            <div class="hero-stat"><div class="n" id="hero60">930</div><div class="l">Redução de 60%</div></div>
+            <div class="hero-stat"><div class="n" id="heroIs">115</div><div class="l">Sujeitos ao Imposto Seletivo</div></div>
+          </div>
+        </div>
+
+        <div class="grid g4" style="margin-bottom:18px">
+          <div class="card kpi teal"><div class="k-bg"></div><div class="k-ico"><svg><use href="#i-percent"/></svg></div><div class="k-num" id="kpiCbs">10,4%</div><div class="k-lbl">CBS padrão 2027</div><div class="k-foot">Resolução do Senado nº 61/2026</div></div>
+          <div class="card kpi blue"><div class="k-bg"></div><div class="k-ico"><svg><use href="#i-percent"/></svg></div><div class="k-num" id="kpiIbs">0,1%</div><div class="k-lbl">IBS padrão 2027</div><div class="k-foot">Fase de teste — estadual + municipal</div></div>
+          <div class="card kpi purple"><div class="k-bg"></div><div class="k-ico"><svg><use href="#i-tag"/></svg></div><div class="k-num" id="kpiCc">173</div><div class="k-lbl">Códigos cClassTrib</div><div class="k-foot">Tabela completa com documentos fiscais</div></div>
+          <div class="card kpi amber"><div class="k-bg"></div><div class="k-ico"><svg><use href="#i-fuel"/></svg></div><div class="k-num" id="kpiComb">8</div><div class="k-lbl">Combustíveis com CBS fixa</div><div class="k-foot">Valor por litro ou quilo</div></div>
+        </div>
+
+        <div class="grid g2" style="margin-bottom:18px">
+          <div class="card">
+            <div class="card-h"><div><h3>Distribuição por tratamento</h3><div class="hint">Como os 10.516 códigos estão enquadrados</div></div></div>
+            <div class="card-pad" id="distTrat"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><div><h3>Segurança do enquadramento</h3><div class="hint">Qualidade do vínculo entre a NCM e o benefício</div></div></div>
+            <div class="card-pad" id="distSeg"></div>
+          </div>
+        </div>
+
+        <div class="grid g2" style="margin-bottom:18px">
+          <div class="card">
+            <div class="card-h"><div><h3>Principais cClassTrib</h3><div class="hint">Códigos com mais vínculos na base</div></div><div class="right"><button class="btn btn-sm" data-goto="cclasstrib">Ver todos <svg><use href="#i-arrow"/></svg></button></div></div>
+            <div class="card-pad" id="topCc"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><div><h3>Atalhos</h3><div class="hint">Comece por aqui</div></div></div>
+            <div class="card-pad" style="display:grid;gap:10px">
+              <button class="btn" style="justify-content:flex-start;height:44px" data-goto="consulta"><svg><use href="#i-search"/></svg> Consultar um NCM e simular o valor</button>
+              <button class="btn" style="justify-content:flex-start;height:44px" data-goto="produtos"><svg><use href="#i-box"/></svg> Analisar minha lista de produtos</button>
+              <button class="btn" style="justify-content:flex-start;height:44px" data-goto="veiculos"><svg><use href="#i-car"/></svg> Calcular Imposto Seletivo de veículos</button>
+              <button class="btn" style="justify-content:flex-start;height:44px" data-goto="combustiveis"><svg><use href="#i-fuel"/></svg> Ver CBS dos combustíveis</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice"><svg><use href="#i-alert"/></svg><div><b>Material de apoio.</b> Confirme o enquadramento com o contador responsável antes de emitir documentos fiscais. O cClassTrib depende da operação (produto, uso e comprador), não apenas da NCM.</div></div>
+      </section>
+
+      <!-- ================= CONSULTA ================= -->
+      <section class="view" id="view-consulta">
+        <div class="page-head">
+          <div><div class="eyebrow">Consulta individual</div><h2>Consulta por NCM</h2><p>Digite o código e o valor da operação para ver o tratamento tributário, as alíquotas efetivas e a simulação em reais.</p></div>
+        </div>
+        <div class="grid g-consulta">
+          <div class="card card-pad" style="position:sticky;top:80px">
+            <div class="field">
+              <label for="ncmInput">NCM <span class="req">*</span></label>
+              <input class="input input-ncm" id="ncmInput" placeholder="0000.00.00" maxlength="12" autocomplete="off" inputmode="numeric">
+              <div class="hint">Com ou sem pontos. Ex.: 2203.00.00 ou 22030000.</div>
+            </div>
+            <div class="field">
+              <label for="valorInput">Valor do produto sem tributos (R$)</label>
+              <input class="input" id="valorInput" value="1.000,00" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="opInput">Tipo de operação</label>
+              <select class="select" id="opInput">
+                <option value="fabricante">Venda do fabricante / importador</option>
+                <option value="importacao">Importação</option>
+                <option value="revenda">Revenda (IS já recolhido)</option>
+              </select>
+              <div class="hint">O Imposto Seletivo incide uma única vez, na primeira venda ou na importação.</div>
+            </div>
+            <div class="field" id="qtdWrap" style="display:none">
+              <label for="qtdInput">Quantidade (litros / quilos)</label>
+              <input class="input" id="qtdInput" value="1" inputmode="decimal">
+              <div class="hint">Usada para a CBS fixa dos combustíveis.</div>
+            </div>
+            <button class="btn btn-primary" style="width:100%;height:44px;margin-top:4px" id="btnConsultar"><svg><use href="#i-search"/></svg> Consultar</button>
+            <div class="divider"></div>
+            <div class="tiny muted" style="margin-bottom:7px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:9.5px">Exemplos</div>
+            <div class="chip-row" id="exemplos"></div>
+          </div>
+          <div class="card" id="consultaResult"></div>
+        </div>
+      </section>
+
+      <!-- ================= MEUS PRODUTOS ================= -->
+      <section class="view" id="view-produtos">
+        <div class="page-head">
+          <div><div class="eyebrow">Análise em lote</div><h2>Meus produtos</h2><p>Cole sua lista inteira de NCM (até 1.000 códigos) e veja a redução, o imposto em reais e o que precisa ser conferido.</p></div>
+          <div class="right flex no-print">
+            <button class="btn btn-sm" id="btnExportProd"><svg><use href="#i-download"/></svg> Exportar CSV</button>
+            <button class="btn btn-sm" onclick="window.print()"><svg><use href="#i-printer"/></svg> Imprimir</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-h"><div><h3>Colar lista de NCM</h3><div class="hint">Um código por linha. Aceita também “NCM;valor” ou “NCM;nome;valor”.</div></div></div>
+          <div class="card-pad">
+            <div class="grid g2" style="gap:14px;align-items:start">
+              <div class="bulk">
+                <textarea class="textarea" id="prodText" rows="7" placeholder="1905.40.00
+1905.90.10;1000
+0901.21.00;Café torrado;500
+8703.23.10"></textarea>
+              </div>
+              <div>
+                <div class="field"><label for="prodValor">Valor padrão (R$) para linhas sem valor</label><input class="input" id="prodValor" value="1.000,00" inputmode="decimal"></div>
+                <div class="flex wrap" style="gap:8px">
+                  <button class="btn btn-primary" id="btnAnalisar"><svg><use href="#i-chart"/></svg> Analisar lista</button>
+                  <button class="btn" id="btnExemploProd">Usar exemplo</button>
+                  <button class="btn btn-danger" id="btnLimparProd"><svg><use href="#i-trash"/></svg> Limpar</button>
+                </div>
+                <div class="hint mt10">Os resultados ficam salvos neste computador. Nada é enviado para a internet.</div>
+                <div class="sum-chips mt14" id="prodSummary"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div><h3>Resultado da análise</h3><div class="hint" id="prodCount">Nenhum produto analisado</div></div><div class="right legend"><span><i style="background:#1f9d6a"></i>Zerado</span><span><i style="background:#d9912b"></i>60%</span><span><i style="background:#8fa6bb"></i>Sem redução</span></div></div>
+          <div class="table-wrap scroll" id="prodTableWrap">
+            <table class="tbl fixed" id="prodTable">
+              <colgroup><col style="width:84px"><col style="width:192px"><col style="width:80px"><col style="width:134px"><col style="width:96px"><col style="width:72px"><col style="width:84px"><col style="width:70px"><col style="width:84px"><col style="width:42px"></colgroup>
+              <thead><tr><th>NCM</th><th>Produto</th><th class="num">Valor R$</th><th>Situação</th><th>Conferir?</th><th class="num">CBS+IBS</th><th class="num">R$</th><th>cClass</th><th>Segurança</th><th>IS?</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div class="table-foot"><span id="prodFoot">—</span><span class="sp"></span><span class="tiny">Cálculo considera apenas IBS e CBS sobre o valor informado.</span></div>
+        </div>
+      </section>
+
+      <!-- ================= TABELA NCM ================= -->
+      <section class="view" id="view-tabela">
+        <div class="page-head"><div><div class="eyebrow">Base completa</div><h2>Tabela NCM</h2><p>Todos os 10.516 códigos com filtros por tratamento, redução e Imposto Seletivo. Clique em um código para abrir a consulta detalhada.</p></div></div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-pad" style="display:grid;grid-template-columns:minmax(200px,1.6fr) repeat(4,minmax(130px,1fr)) auto;gap:10px;align-items:end">
+            <div class="field" style="margin:0"><label>Buscar</label><input class="input" id="tblSearch" placeholder="NCM ou descrição..."></div>
+            <div class="field" style="margin:0"><label>Tratamento</label><select class="select" id="fTrat"></select></div>
+            <div class="field" style="margin:0"><label>Redução</label><select class="select" id="fRed"><option value="">Todas</option><option value="100">100% (zerado)</option><option value="60">60%</option><option value="0">Sem redução</option></select></div>
+            <div class="field" style="margin:0"><label>Imposto Seletivo</label><select class="select" id="fIs"><option value="">Todos</option><option value="1">Sujeito ao IS</option><option value="0">Não sujeito</option></select></div>
+            <div class="field" style="margin:0"><label>Segurança</label><select class="select" id="fSeg"></select></div>
+            <button class="btn" id="btnLimparFiltros" style="height:40px">Limpar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div><h3>Resultados</h3><div class="hint" id="tblCount">—</div></div></div>
+          <div class="table-wrap scroll"><table class="tbl" id="tblTable"><thead><tr><th>NCM</th><th>Descrição</th><th>cClass</th><th>Redução</th><th class="num">CBS+IBS</th><th>Segurança</th><th>IS?</th><th class="num">Valor R$ 1.000</th></tr></thead><tbody></tbody></table></div>
+          <div class="table-foot"><span id="tblFoot"></span><span class="sp"></span><div class="pager" id="tblPager"></div></div>
+        </div>
+      </section>
+
+      <!-- ================= ENQUADRAMENTOS ================= -->
+      <section class="view" id="view-enquadramentos">
+        <div class="page-head"><div><div class="eyebrow">NCM × cClassTrib</div><h2>Enquadramentos possíveis</h2><p>Todos os vínculos entre NCM e cClassTrib, inclusive os que dependem de condição, exceção ou análise específica.</p></div></div>
+        <div class="card" style="margin-bottom:14px"><div class="card-pad" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div class="field" style="margin:0;flex:1;min-width:240px"><label>Buscar</label><input class="input" id="enqSearch" placeholder="NCM, descrição, cClassTrib ou condição..."></div>
+          <div class="field" style="margin:0;min-width:180px"><label>Situação</label><select class="select" id="enqSit"><option value="">Todas</option></select></div>
+          <div class="field" style="margin:0;min-width:170px"><label>Origem do vínculo</label><select class="select" id="enqOrig"><option value="">Todas</option></select></div>
+        </div></div>
+        <div class="card">
+          <div class="card-h"><div><h3>Vínculos</h3><div class="hint" id="enqCount">—</div></div></div>
+          <div class="table-wrap scroll"><table class="tbl fixed" id="enqTable">
+              <colgroup><col style="width:86px"><col style="width:160px"><col style="width:96px"><col style="width:152px"><col style="width:82px"><col style="width:82px"><col style="width:200px"><col style="width:116px"></colgroup>
+              <thead><tr><th>NCM</th><th>Descrição</th><th>cClass</th><th>Tratamento</th><th>Redução</th><th>Situação</th><th>Condição / exceção</th><th>Base legal</th></tr></thead><tbody></tbody></table></div>
+          <div class="table-foot"><span id="enqFoot"></span><span class="sp"></span><div class="pager" id="enqPager"></div></div>
+        </div>
+      </section>
+
+      <!-- ================= IMPOSTO SELETIVO ================= -->
+      <section class="view" id="view-seletivo">
+        <div class="page-head"><div><div class="eyebrow">MP 1.399/2026</div><h2>Imposto Seletivo</h2><p>Alíquotas por categoria, com efeitos a partir de 02/02/2027. O IS incide uma única vez na cadeia.</p></div><div class="right"><button class="btn btn-sm" data-goto="veiculos"><svg><use href="#i-calc"/></svg> Calculadora de veículos</button></div></div>
+        <div class="grid g3" style="margin-bottom:16px">
+          <div class="card kpi red"><div class="k-ico"><svg><use href="#i-percent"/></svg></div><div class="k-num">16</div><div class="k-lbl">Categorias com alíquota</div><div class="k-foot">Anexos I a VI da MP</div></div>
+          <div class="card kpi amber"><div class="k-ico"><svg><use href="#i-alert"/></svg></div><div class="k-num">02/02</div><div class="k-lbl">Início da cobrança em 2027</div><div class="k-foot">MP 1.399/2026, art. 19</div></div>
+          <div class="card kpi blue"><div class="k-ico"><svg><use href="#i-shield"/></svg></div><div class="k-num">1,45</div><div class="k-lbl">Fator de importação (bebidas)</div><div class="k-foot">1,17 para veículos, aeronaves e embarcações</div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-h"><div><h3>Alíquotas de 2027</h3><div class="hint">Alíquota final já com o fator de conversão aplicado</div></div></div>
+          <div class="table-wrap"><table class="tbl fixed" id="isTable">
+            <colgroup><col style="width:54px"><col style="width:192px"><col style="width:194px"><col style="width:72px"><col style="width:50px"><col style="width:84px"><col style="width:92px"><col style="width:92px"></colgroup>
+            <thead><tr><th>Cód.</th><th>Categoria</th><th>NCM</th><th class="num">Inicial</th><th class="num">Fator</th><th class="num">Final</th><th class="num">Parcela</th><th class="num">Importação</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card card-pad">
+          <div class="sec-title"><span class="ic"><svg><use href="#i-info"/></svg></span> Como o IS é cobrado</div>
+          <div class="grid g3" style="gap:14px">
+            <div><div class="tiny" style="font-weight:800;color:var(--ink-2);margin-bottom:4px">Fabricante / importador</div><div class="tiny muted">Incide na primeira venda ou na importação, com a alíquota final da tabela.</div></div>
+            <div><div class="tiny" style="font-weight:800;color:var(--ink-2);margin-bottom:4px">Revenda</div><div class="tiny muted">Não há novo IS: o tributo já foi recolhido na etapa anterior.</div></div>
+            <div><div class="tiny" style="font-weight:800;color:var(--ink-2);margin-bottom:4px">Importação</div><div class="tiny muted">Aplica-se o fator de importação (1,45 ou 1,17) sobre a alíquota final.</div></div>
+          </div>
+          <div class="notice mt14"><svg><use href="#i-alert"/></svg><div>Cigarros têm base e parcela fixa próprias (15% do preço de venda no varejo). Bebidas alcoólicas têm redução para pequeno produtor. Confira as observações de cada categoria no Leia-me.</div></div>
+        </div>
+      </section>
+
+      <!-- ================= VEÍCULOS ================= -->
+      <section class="view" id="view-veiculos">
+        <div class="page-head"><div><div class="eyebrow">Imposto Seletivo</div><h2>Calculadora de veículos</h2><p>Escolha as opções do veículo. O sistema soma os ajustes à alíquota-base e aplica o fator de conversão de 1,21.</p></div></div>
+        <div class="grid g2" style="align-items:start;margin-bottom:16px">
+          <div class="card">
+            <div class="card-h"><div><h3>Dados do veículo</h3><div class="hint">Células equivalentes às amarelas da planilha</div></div></div>
+            <div class="card-pad">
+              <div class="field"><label>Tipo de veículo</label><select class="select" id="vTipo"><option value="passageiros">Passageiros (87.03)</option><option value="picapes">Picapes e carga leve (87.04)</option></select></div>
+              <div id="vCriteria"></div>
+              <div class="field"><label>Veículo importado?</label><select class="select" id="vImportado"><option value="0">Não</option><option value="1">Sim (fator 1,17)</option></select></div>
+              <div class="field"><label>Valor do veículo (R$) para simulação</label><input class="input" id="vValor" value="150.000,00" inputmode="decimal"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><div><h3>Resultado</h3><div class="hint">Alíquota final do Imposto Seletivo</div></div></div>
+            <div id="veicResult"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div><h3>Tabela de ajustes</h3><div class="hint">Reduções e acréscimos por critério</div></div></div>
+          <div class="table-wrap"><table class="tbl" id="veicTable"><thead><tr><th>Critério</th><th>Opção</th><th class="num">Ajuste 87.03</th><th class="num">Ajuste 87.04</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- ================= COMBUSTÍVEIS ================= -->
+      <section class="view" id="view-combustiveis">
+        <div class="page-head"><div><div class="eyebrow">CBS monofásica</div><h2>Combustíveis</h2><p>Valor fixo por unidade, cobrado uma única vez na cadeia. Confira a CBS por litro ou quilo e simule o total.</p></div></div>
+        <div class="grid g2" style="align-items:start;margin-bottom:16px">
+          <div class="card">
+            <div class="card-h"><div><h3>Simulador</h3><div class="hint">CBS fixa + IBS de 0,1%</div></div></div>
+            <div class="card-pad">
+              <div class="field"><label>Combustível</label><select class="select" id="combSel"></select></div>
+              <div class="grid g2" style="gap:12px">
+                <div class="field"><label>Quantidade</label><input class="input" id="combQtd" value="1.000" inputmode="decimal"></div>
+                <div class="field"><label>Valor da operação (R$)</label><input class="input" id="combValor" value="5.000,00" inputmode="decimal"></div>
+              </div>
+              <button class="btn btn-primary" style="width:100%" id="btnComb"><svg><use href="#i-calc"/></svg> Calcular</button>
+            </div>
+          </div>
+          <div class="card"><div class="card-h"><div><h3>Resultado</h3><div class="hint">Tributos sobre a operação informada</div></div></div><div id="combResult"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div><h3>Tabela de CBS por unidade</h3><div class="hint">Portaria MF nº 3.074/2026 e nº 3.543/2026</div></div></div>
+          <div class="table-wrap"><table class="tbl" id="combTable"><thead><tr><th>Combustível</th><th>NCM usada</th><th>Unidade</th><th class="num">08/01 a 28/02/2027</th><th class="num">A partir de 01/03/2027</th><th class="num">IBS 2027/2028</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- ================= cClassTrib ================= -->
+      <section class="view" id="view-cclasstrib">
+        <div class="page-head"><div><div class="eyebrow">Portal DF-e · SVRS</div><h2>Tabela cClassTrib</h2><p>173 códigos com descrição, redução, base legal e documentos fiscais aceitos. Extraída em 13/12/2026.</p></div></div>
+        <div class="card" style="margin-bottom:14px"><div class="card-pad" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div class="field" style="margin:0;flex:1;min-width:260px"><label>Buscar</label><input class="input" id="ccSearch" placeholder="Código, nome, descrição ou base legal..."></div>
+          <div class="field" style="margin:0;min-width:200px"><label>CST</label><select class="select" id="ccCst"><option value="">Todos</option></select></div>
+        </div></div>
+        <div class="card">
+          <div class="card-h"><div><h3>Códigos</h3><div class="hint" id="ccCount">—</div></div></div>
+          <div class="table-wrap scroll"><table class="tbl" id="ccTable"><thead><tr><th>CST</th><th>cClass</th><th>Nome</th><th>Redução IBS/CBS</th><th>Base legal</th><th>NF-e</th><th>NFC-e</th><th>NFS-e</th><th>CT-e</th><th>Link</th></tr></thead><tbody></tbody></table></div>
+          <div class="table-foot"><span id="ccFoot"></span><span class="sp"></span><div class="pager" id="ccPager"></div></div>
+        </div>
+      </section>
+
+      <!-- ================= PARÂMETROS ================= -->
+      <section class="view" id="view-parametros">
+        <div class="page-head"><div><div class="eyebrow">Configuração</div><h2>Parâmetros</h2><p>Troque o ano e as alíquotas-padrão. Todo o sistema recalcula na hora — inclusive a tabela e os produtos salvos.</p></div></div>
+        <div class="grid g2" style="align-items:start;margin-bottom:16px">
+          <div class="card">
+            <div class="card-h"><div><h3>Alíquotas em uso</h3><div class="hint">Salvas apenas neste navegador</div></div></div>
+            <div class="card-pad">
+              <div class="field"><label>Ano de referência</label><select class="select" id="pAno"><option value="2027">2027</option><option value="2026">2026</option></select></div>
+              <div class="grid g2" style="gap:12px">
+                <div class="field"><label>CBS padrão (%)</label><input class="input" id="pCbs" inputmode="decimal"></div>
+                <div class="field"><label>IBS padrão (%)</label><input class="input" id="pIbs" inputmode="decimal"></div>
+              </div>
+              <div class="field"><label>Imposto Seletivo em vigor?</label><select class="select" id="pIs"><option value="1">Sim</option><option value="0">Não</option></select></div>
+              <div class="flex" style="gap:8px">
+                <button class="btn btn-primary" id="btnSalvarParam"><svg><use href="#i-check"/></svg> Aplicar</button>
+                <button class="btn" id="btnResetParam">Restaurar padrão</button>
+              </div>
+              <div class="notice mt14"><svg><use href="#i-info"/></svg><div>Em 2026 o IS ainda não é cobrado e a CBS de teste é de 0,9%. Em 2027, CBS de 10,4% e IBS de 0,1%.</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><div><h3>Transição seguinte</h3><div class="hint">Para planejamento</div></div></div>
+            <div class="table-wrap"><table class="tbl"><thead><tr><th>Ano</th><th>CBS</th><th>IBS</th><th>ICMS/ISS</th><th>Situação</th></tr></thead><tbody id="transicaoBody"></tbody></table></div>
+          </div>
+        </div>
+        <div class="card card-pad">
+          <div class="sec-title"><span class="ic"><svg><use href="#i-info"/></svg></span> Observações</div>
+          <ul class="tiny muted" style="margin:0;padding-left:18px;line-height:1.9">
+            <li>Compras governamentais: em 2027 há redutor de 39,7% sobre a alíquota do IBS e da CBS.</li>
+            <li>O IBS substitui ICMS e ISS gradualmente até 2033.</li>
+            <li>CBS de 2028 ainda não fixada pelo Senado.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================= LEIA-ME ================= -->
+      <section class="view" id="view-leia">
+        <div class="page-head"><div><div class="eyebrow">Critérios e fontes</div><h2>Leia-me</h2><p>Como interpretar os resultados, o que cada cor significa e quais são as pendências que ainda podem mudar.</p></div></div>
+        <div class="grid g4" style="margin-bottom:16px">
+          <div class="card card-pad"><div class="badge green" style="margin-bottom:9px"><span class="bd"></span>Lista oficial</div><div class="tiny muted">A NCM está na lista oficial do benefício e a descrição confere.</div></div>
+          <div class="card card-pad"><div class="badge amber" style="margin-bottom:9px"><span class="bd"></span>Conferir condição</div><div class="tiny muted">A NCM está na lista, mas o benefício vale só para parte dos produtos ou depende de uso/registro.</div></div>
+          <div class="card card-pad"><div class="badge orange" style="margin-bottom:9px"><span class="bd"></span>Mapeamento próprio</div><div class="tiny muted">A norma dá o benefício sem listar NCM. O vínculo foi feito pela descrição.</div></div>
+          <div class="card card-pad"><div class="badge gray" style="margin-bottom:9px"><span class="bd"></span>Regra geral</div><div class="tiny muted">Tributação integral (000001). Se houver “outros cClassTrib”, confira a alternativa.</div></div>
+        </div>
+        <div class="grid g2" style="align-items:start;margin-bottom:16px">
+          <div class="card card-pad">
+            <div class="sec-title"><span class="ic"><svg><use href="#i-shield"/></svg></span> Critérios</div>
+            <div class="kv"><dt>Data de referência</dt><dd>13/12/2026, com a NCM vigente nesse dia.</dd></div>
+            <div class="kv"><dt>Critério conservador</dt><dd>Quando o anexo descreve um item estreito dentro de um código, prevalece a leitura restritiva.</dd></div>
+            <div class="kv"><dt>Mais de uma redução</dt><dd>Sem previsão expressa de cumulação, prevalece a maior redução.</dd></div>
+            <div class="kv"><dt>Não incluído</dt><dd>Serviços (NBS), Simples Nacional, créditos presumidos, Zona Franca e regimes específicos.</dd></div>
+            <div class="kv"><dt>Uso responsável</dt><dd>Planilha de apoio. Antes de parametrizar o sistema ou emitir documento fiscal, confirme com o contador.</dd></div>
+          </div>
+          <div class="card card-pad">
+            <div class="sec-title"><span class="ic"><svg><use href="#i-alert"/></svg></span> Pendências a acompanhar</div>
+            <ul class="tiny muted" style="margin:0;padding-left:18px;line-height:1.9">
+              <li>PL 6.155/2026, que incorpora as regras do Imposto Seletivo, foi remetido à sanção em 11/12/2026 (prazo até 04/01/2027).</li>
+              <li>A lista oficial ainda cita 0207.14.00, desdobrado na NCM atual.</li>
+              <li>Gás natural, GNV e biometano: regime monofásico adiado para 01/01/2033.</li>
+              <li>As portarias de combustíveis não citam NCM: a correspondência é feita pela descrição e deve ser confirmada pelo código ANP.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div><h3>Fontes</h3><div class="hint">Links oficiais e de apoio</div></div></div>
+          <div class="card-pad" id="fontes" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div class="modal-bg" id="modalBg"><div class="modal"><div class="modal-h"><h3 id="modalTitle">Detalhe</h3><button class="x" id="modalClose">×</button></div><div class="modal-body" id="modalBody"></div></div></div>
+</div>
+</body>
+</html>

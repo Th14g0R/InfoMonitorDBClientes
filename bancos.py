@@ -97,7 +97,7 @@ PAGINAS_PUBLICAS = {
     'bancos.exibir_orfaos', 'bancos.exibir_historico', 'bancos.exibir_backups_ftp',
     'bancos.api_historico', 'bancos.api_testar_cname', 'bancos.api_consulta_cnpj',
     'bancos.admin_login', 'bancos.esqueci_senha', 'bancos.admin_register',
-    'bancos.redefinir_senha_token', 'bancos.certificados', 'bancos.consulta_cnpj',
+    'bancos.redefinir_senha_token', 'bancos.certificados', 'bancos.consulta_cnpj', 'bancos.rtc',
     'bancos.rota_relatorio_clientes_lojas', 'bancos.agentes', 'bancos.agentes_dados',
     # Escala de Trabalho: leitura pública; o PUT (bancos.api_escala_salvar) exige login.
     'bancos.escala', 'bancos.api_escala', 'bancos.api_feriados',
@@ -7458,6 +7458,11 @@ def api_historico():
     if links:
         resposta.headers['Link'] = ', '.join(links)
     return resposta
+
+
+@bancos_bp.get('/rtc')
+def rtc():
+    return render_template('rtc.html')
 
 
 @bancos_bp.route('/cnpj')

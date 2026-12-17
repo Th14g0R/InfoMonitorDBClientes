@@ -125,6 +125,32 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
             sess.update(logged_in=True, user_id=user_id, eh_master=eh_master)
         return cliente
 
+    def test_rtc_publica_menu_e_cache(self):
+        cliente = self.app.test_client()
+        resposta = cliente.get('/rtc')
+        self.assertEqual(resposta.status_code, 200)
+        html = resposta.get_data(as_text=True)
+        self.assertRegex(html, r'<a href="/rtc"[^>]*aria-current="page">RTC</a>')
+        self.assertIn('https://notas-de-credito-e-debito.vercel.app/', html)
+        self.assertNotIn('window.__DATA__', html)
+        self.assertLess(len(resposta.data), 200_000)
+        self.assertEqual(len(set(re.findall(r'data-view="([^"]+)"', html))), 11)
+        outra = cliente.get('/cnpj').get_data(as_text=True)
+        self.assertRegex(outra, r'<a href="/rtc"[^>]*>RTC</a>')
+        self.assertNotRegex(outra, r'href="/rtc"[^>]*aria-current')
+        js = (ROOT_DIR / 'static' / 'rtc.js').read_text(encoding='utf-8')
+        for arquivo, origem in [('rtc.css', html), ('rtc.js', html), ('rtc_dados.json', js)]:
+            with self.subTest(arquivo=arquivo):
+                url = re.search(r'/static/' + re.escape(arquivo) + r'\?v=[\w.-]+', origem)
+                self.assertIsNotNone(url)
+                with cliente.get(url[0]) as recurso:
+                    self.assertEqual(recurso.status_code, 200)
+                    etag = recurso.headers['ETag']
+                    if arquivo.endswith('.json'):
+                        self.assertEqual(len(recurso.get_json()['rows']), 10516)
+                with cliente.get(url[0], headers={'If-None-Match': etag}) as repetida:
+                    self.assertEqual(repetida.status_code, 304)
+
     def test_rota_validador_e_arquivos_antigos_removidos_404(self):
         self.assertFalse((ROOT_DIR / 'validador.py').exists())
         self.assertFalse((ROOT_DIR / 'templates' / 'validador.html').exists())
