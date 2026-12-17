@@ -336,3 +336,50 @@ a.btn.menu-conta svg.icone-perfil {
   background: var(--cor-superficie-hover, #f1f5f9);
   border-color: var(--cor-primaria, #2563eb);
 }
+
+/* =====================================================================
+   Barra do site compacta (padrão criado na /rtc e usado em todas as páginas)
+   Uso: <header class="barra-site">{% include 'menu_navegacao.html' %}</header>
+   como primeiro elemento do <body>. A partir de 1420px o menu cabe em uma
+   linha (medido com usuário Master logado: 1396px) e a barra fica fixa no topo.
+   Abaixo disso o menu quebra linha e a barra deixa de ser fixa.
+   --barra-site-altura informa a altura ocupada pela barra fixa (0 quando
+   não fixa), para elementos sticky da página usarem como "top".
+   ===================================================================== */
+:root { --barra-site-altura: 47px; }
+.barra-site {
+  position: sticky; top: 0; z-index: var(--z-sticky, 1000);
+  background: var(--cor-superficie, #ffffff);
+  border-bottom: 1px solid var(--cor-borda, #e2e8f0);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+  padding: 6px 12px;
+  width: 100%; min-width: 0; box-sizing: border-box;
+}
+.barra-site .navegacao-servidores { flex-wrap: nowrap; gap: 4px; padding: 0; }
+.barra-site .navegacao-servidores > a.btn[aria-current="page"] {
+  background: var(--cor-primaria-escura, #1d4ed8); border-color: var(--cor-primaria-escura, #1d4ed8); color: #fff;
+}
+@media (min-width: 701px) {
+  .barra-site .navegacao-servidores > .btn,
+  .barra-site .navegacao-servidores > .menu-acoes > summary.btn,
+  .barra-site .menu-direita > .btn,
+  .barra-site .menu-direita > .menu-acoes > summary.btn,
+  .barra-site .theme-toggle {
+    min-height: 34px; height: 34px; padding: 0 8px; font-size: 12.5px; gap: 4px;
+  }
+  .barra-site .theme-toggle { width: 34px; padding: 0; justify-content: center; }
+  .barra-site .seletor-servidor select { height: 34px; max-width: 185px; padding: 0 24px 0 8px; font-size: 12.5px; }
+  .barra-site .validador-pill { min-height: 34px; padding: 2px 5px; gap: 3px; }
+  .barra-site .validador-senha-pill { height: 26px; padding: 0 6px; }
+  .barra-site .validador-pill-input { height: 26px; width: 66px; }
+  .barra-site .menu-conta .nome-conta { max-width: 96px; }
+  .barra-site .menu-direita { gap: 4px; }
+}
+@media (max-width: 1419px) {
+  :root { --barra-site-altura: 0px; }
+  .barra-site { position: relative; }
+  .barra-site .navegacao-servidores { flex-wrap: wrap; }
+}
+@media print {
+  .barra-site { display: none !important; }
+}

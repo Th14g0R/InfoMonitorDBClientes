@@ -18,10 +18,9 @@
 body:has(#ag) { background: var(--cor-fundo, #f4f6f9); margin: 0; }
 #ag * { box-sizing: border-box; }
 #ag .ag-topo { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between;
-  padding: 12px var(--recuo-pagina, 20px); background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+  padding: 12px var(--recuo-pagina, 20px); background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: var(--barra-site-altura); z-index: 20; }
 #ag .ag-titulo { display: flex; align-items: baseline; gap: 14px; }
 #ag h1 { font-size: 22px; font-weight: 750; margin: 0; }
-#ag .ag-menu { padding: 8px var(--recuo-pagina, 20px) 0; margin: 0 auto; }
 #ag .ag-ctl { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; color: var(--mut); font-size: 14px; }
 #ag .ag-ctl label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 #ag input[type=number], #ag select { padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--tx); font: inherit; }
@@ -44,7 +43,8 @@ body:has(#ag) { background: var(--cor-fundo, #f4f6f9); margin: 0; }
 #ag .ag-aviso-pbx { padding: 9px 14px; font-size: 13px; border-radius: 8px; border: 1px solid var(--line);
   background: var(--shade); color: var(--mut); margin-bottom: 12px; }
 /* tela cheia: só título, hora e dados */
-:root.tela-cheia #ag .ag-ctl, :root.tela-cheia #ag .dica, :root.tela-cheia #ag .alca, :root.tela-cheia #ag .ag-menu { display: none !important; }
+:root.tela-cheia #ag .ag-ctl, :root.tela-cheia #ag .dica, :root.tela-cheia #ag .alca, :root.tela-cheia body:has(#ag) > .barra-site { display: none !important; }
+:root.tela-cheia #ag .ag-topo { top: 0; }
 :root.tela-cheia #ag .ag-corpo { max-width: none; }
 #ag .resumo { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 #ag .chip { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-width: 96px; font-size: 13px; color: var(--mut); }
@@ -181,7 +181,7 @@ body:has(#ag) { background: var(--cor-fundo, #f4f6f9); margin: 0; }
 #ag #dlgMsg { min-height: 20px; font-size: 14px; margin-top: 6px; }
 #ag .dlg-f { display: flex; justify-content: flex-end; padding: 0 18px 16px; }
 @media (max-width: 660px) {
-  #ag .ag-topo, #ag .ag-corpo, #ag .ag-menu { padding-left: 12px; padding-right: 12px; }
+  #ag .ag-topo, #ag .ag-corpo { padding-left: 12px; padding-right: 12px; }
   #ag .ag-topo { padding-top: 10px; padding-bottom: 10px; gap: 8px 12px; }
   #ag .ag-ctl { font-size: 13px; gap: 8px 12px; }
   #ag .ag-ctl .seg { display: none; }

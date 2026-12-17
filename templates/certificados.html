@@ -7,19 +7,19 @@
   <title>Certificados SSL — InfoMonitor</title>
   <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
   <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
-  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
+  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261217-1">
   <script src="/static/csrf.js"></script>
   <script src="/static/ui.js?v=menu-20261023-1" defer></script>
 </head>
 <body>
-  <main class="container faixa-pagina" style="margin: 24px auto;">
+  <header class="barra-site">{% include 'menu_navegacao.html' %}</header>
+  <main class="container faixa-pagina" style="margin: 12px auto;">
     <header class="header-certificados" style="margin-bottom: var(--space-4);">
       <div class="d-flex align-center gap-3" style="margin-bottom: var(--space-2);">
         <h2 style="margin: 0; font-size: var(--font-size-lg); display: flex; align-items: center; gap: 8px;">
           <span>🔒</span> Monitoramento de Certificados SSL
         </h2>
       </div>
-      {% include 'menu_navegacao.html' %}
     </header>
 
     {% for mensagem in get_flashed_messages() %}

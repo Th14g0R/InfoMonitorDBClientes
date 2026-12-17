@@ -7,7 +7,7 @@
   <title>Consulta CNPJ Pro — InfoMonitor</title>
   <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
   <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
-  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
+  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261217-1">
   <script src="/static/csrf.js"></script>
   <script src="/static/ui.js?v=menu-20261023-1" defer></script>
   <style>
@@ -17,7 +17,6 @@
       --bg-main: var(--cor-fundo);
       --bg-card: var(--cor-superficie);
       --bg-card-sub: var(--cor-superficie-hover);
-      --bg-header: var(--cor-superficie);
       --border-color: var(--cor-borda);
       --border-light: var(--cor-borda-forte);
       --text-main: var(--cor-texto);
@@ -49,43 +48,8 @@
     button, input { font-family: inherit; font-size: inherit; }
 
     /* Layout Containers */
-    .header {
-      position: sticky; top: 0; z-index: var(--z-sticky);
-      background: var(--cor-superficie);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--cor-borda);
-      padding: 10px 0;
-      display: flex; flex-direction: column;
-      box-shadow: var(--shadow-sm);
-    }
-    .header-inner {
-      width: 100%; margin: 0 auto; padding: 0 var(--recuo-pagina);
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon {
-      width: 40px; height: 40px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--cor-primaria), #0891b2);
-      display: flex; align-items: center; justify-content: center;
-      color: white; font-weight: bold; font-size: 20px;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-    }
-    .brand-title { font-size: 18px; font-weight: 700; color: var(--cor-texto); display: flex; align-items: center; gap: 6px; }
-    .brand-tag {
-      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
-      background: var(--cor-primaria-clara); color: var(--cor-primaria); border: 1px solid var(--cor-primaria); text-transform: uppercase;
-    }
-    .brand-sub { font-size: 11px; color: var(--cor-texto-suave); }
-    .header-nav { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-    .nav-btn {
-      padding: 6px 12px; background: var(--cor-superficie); border: 1px solid var(--cor-borda);
-      border-radius: var(--raio-md); color: var(--cor-texto); font-weight: 500; transition: all var(--transition-fast);
-      display: inline-flex; align-items: center; gap: 4px;
-    }
-    .nav-btn:hover { background: var(--cor-superficie-hover); color: var(--cor-primaria); text-decoration: none; border-color: var(--cor-borda-forte); }
-
     main {
-      width: 100%; margin: 0 auto; padding: 24px var(--recuo-pagina);
+      width: 100%; margin: 0 auto; padding: 12px var(--recuo-pagina);
       flex: 1; display: flex; flex-direction: column; gap: 24px;
     }
 
@@ -317,24 +281,7 @@
   </style>
 </head>
 <body>
-
-  <!-- Header -->
-  <header class="header">
-    <div class="header-inner" style="margin-bottom: 8px;">
-      <div class="brand">
-        <div class="brand-icon">🏢</div>
-        <div>
-          <div class="brand-title">
-            Consulta CNPJ <span class="brand-tag">Pro</span>
-          </div>
-          <div class="brand-sub">InfoMonitor · Receita Federal</div>
-        </div>
-      </div>
-    </div>
-    <div class="header-inner">
-      {% include 'menu_navegacao.html' %}
-    </div>
-  </header>
+  <header class="barra-site">{% include 'menu_navegacao.html' %}</header>
 
   <!-- Main Container -->
   <main>
