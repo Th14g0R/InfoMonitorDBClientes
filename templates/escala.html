@@ -13,17 +13,15 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
-  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
-  <link rel="stylesheet" href="/static/escala.css?v=folgas-20261207-1">
+  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261217-1">
+  <link rel="stylesheet" href="/static/escala.css?v=folgas-20261217-1">
   <script src="/static/csrf.js"></script>
   <script src="/static/ui.js?v=menu-20261023-1" defer></script>
   <script src="/static/escala.js?v=folgas-20261207-1" defer></script>
 </head>
 <body>
   <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
-  <header class="topo-site-escala">
-    {% include 'menu_navegacao.html' %}
-  </header>
+  <header class="barra-site">{% include 'menu_navegacao.html' %}</header>
   <div class="escala-app">
     <div id="app" data-pode-editar="{{ '1' if pode_editar_escala else '0' }}"><p style="padding:20px">Carregando escala…</p></div>
     <script type="application/json" id="estado">{{ estado_padrao|tojson }}</script>

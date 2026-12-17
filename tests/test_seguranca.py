@@ -732,6 +732,8 @@ class SegurancaTest(unittest.TestCase):
 
     def test_menu_comum_unico_com_um_tema_em_todas_as_paginas(self):
         publicas, logadas = self._paginas_com_menu()
+        publicas.extend(['/agentes', '/escala', '/rtc'])
+        logadas.append('/horarios/novo_funcionario')
         visitante = self.app.test_client()
         casos = [(visitante, caminho) for caminho in publicas] + \
                 [(self.client, caminho) for caminho in publicas + logadas]
@@ -743,6 +745,10 @@ class SegurancaTest(unittest.TestCase):
                     self.assertEqual(resposta.status_code, 200)
                     html = resposta.get_data(as_text=True)
                     menu = _menu_unico(self, html)
+                    self.assertEqual(menu.pai.tag, 'header')
+                    self.assertIn('barra-site', menu.pai.attrs.get('class', '').split())
+                    self.assertEqual(menu.pai.pai.tag, 'body')
+                    self.assertIn('menu_navegacao.css?v=menu-20261217-1', html)
                     nos = list(_Dom(html).raiz.descendentes())
                     self.assertEqual(sum(no.attrs.get('id') == 'theme-toggle' for no in nos), 1)
                     self.assertFalse(any('dataset.theme' in no.attrs.get('onclick', '') for no in nos),

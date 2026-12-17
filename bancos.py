@@ -1874,9 +1874,10 @@ HTML_LAYOUT = """
         }
         * { box-sizing: border-box; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--cor-fundo); color: var(--cor-texto); margin: 0; padding: 0; }
-        .topo-fixo { position: sticky; top: 0; z-index: 1000; background-color: var(--cor-fundo); padding: 15px 20px 10px 20px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06); }
-        .linha-cabecalho { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .topo-fixo h2 { margin: 0; color: var(--cor-texto); font-weight: 700; }
+        /* Barra do site (.barra-site, menu_navegacao.css) fica no topo; o topo da página gruda logo abaixo dela. */
+        .topo-fixo { position: sticky; top: var(--barra-site-altura, 0px); z-index: 990; background-color: var(--cor-fundo); padding: 8px 20px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06); }
+        .linha-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+        .topo-fixo h2 { margin: 0; color: var(--cor-texto); font-weight: 700; font-size: 1.25rem; }
         .search-box { display: flex; gap: 6px; }
         .search-input { padding: 8px 12px; font-size: 0.95em; border: 1px solid var(--cor-borda); border-radius: var(--raio); width: 240px; outline: none; }
         .search-input:focus { border-color: var(--cor-primaria); }
@@ -1891,7 +1892,7 @@ HTML_LAYOUT = """
         .btn:hover { background-color: #f1f5f9; border-color: #cbd5e1; }
         .btn.ativo { background-color: var(--cor-primaria); color: white; border-color: var(--cor-primaria); }
 
-        .header-info { display: flex; justify-content: space-between; align-items: center; background: var(--cor-superficie); padding: 10px 18px; border-radius: var(--raio); box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid var(--cor-borda); }
+        .header-info { display: flex; justify-content: space-between; align-items: center; background: var(--cor-superficie); padding: 6px 14px; border-radius: var(--raio); box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid var(--cor-borda); }
         .header-info h3 { margin: 0; font-size: 1.1em; }
         .resumo-boxes { display: flex; gap: 10px; align-items: center; }
         .total-box { background-color: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; padding: 6px 14px; border-radius: var(--raio); font-size: 0.9em; font-weight: 600; }
@@ -1961,7 +1962,7 @@ HTML_LAYOUT = """
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body>
@@ -1970,6 +1971,10 @@ HTML_LAYOUT = """
 
     <!-- Overlay para focus trap em modais -->
     <div class="focus-trap-overlay" aria-hidden="true"></div>
+
+    <header class="barra-site">
+        {% include 'menu_navegacao.html' %}
+    </header>
 
     <div class="topo-fixo" id="painelTopo">
         <div class="linha-cabecalho">
@@ -1986,8 +1991,6 @@ HTML_LAYOUT = """
                 {% endif %}
             </form>
         </div>
-
-        {% include 'menu_navegacao.html' %}
 
         <div class="header-info">
             {% if modo_historico %}
@@ -2043,6 +2046,21 @@ HTML_LAYOUT = """
             </div>
         </div>
     </div>
+    <script>
+        /* Cabeçalho da tabela gruda logo abaixo da barra do site + topo da página (alturas variam com a largura). */
+        (function () {
+            var topo = document.getElementById('painelTopo');
+            if (!topo) return;
+            function ajustar() {
+                var barra = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--barra-site-altura')) || 0;
+                var fixo = getComputedStyle(topo).position === 'sticky';
+                document.documentElement.style.setProperty('--topo-altura', (barra + (fixo ? topo.offsetHeight : 0)) + 'px');
+            }
+            ajustar();
+            if (window.ResizeObserver) new ResizeObserver(ajustar).observe(topo);
+            window.addEventListener('resize', ajustar);
+        })();
+    </script>
 
     <div class="container" id="conteudo-principal" role="main">
 
@@ -3060,6 +3078,9 @@ HTML_ADMIN = r"""
         }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--cor-fundo); color: var(--cor-texto); margin: 0; padding: 20px; }
         .header { display: flex; justify-content: space-between; align-items: center; background: var(--cor-superficie); color: var(--cor-texto); padding: 15px 20px; border-radius: var(--raio); margin-bottom: 20px; border: 1px solid var(--cor-borda); }
+        /* A barra do site ocupa a largura toda, anulando o padding do body.admin-page (ui.css). */
+        .admin-page > .barra-site-admin { width: auto; margin: calc(-1 * var(--space-5, 20px)) calc(-1 * var(--space-5, 20px)) var(--space-4, 16px); }
+        @media (max-width: 700px) { .admin-page > .barra-site-admin { margin: calc(-1 * var(--space-3, 12px)) calc(-1 * var(--space-3, 12px)) var(--space-3, 12px); } }
         .header h2 { margin: 0; font-size: 1.3em; }
         .btn-voltar { background: var(--cor-superficie); color: var(--cor-primaria); border: 1px solid var(--cor-borda); text-decoration: none; padding: 8px 14px; border-radius: var(--raio); font-weight: 600; }
         .btn-voltar:hover { background: #eff6ff; color: var(--cor-primaria-escura); }
@@ -3133,7 +3154,7 @@ HTML_ADMIN = r"""
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
 <script src="{{ url_for('static', filename='admin-destino.js') }}" defer></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body class="admin-page">
@@ -3143,7 +3164,9 @@ HTML_ADMIN = r"""
     <!-- Overlay para focus trap em modais -->
     <div class="focus-trap-overlay" aria-hidden="true"></div>
 
-    {% include 'menu_navegacao.html' %}
+    <header class="barra-site barra-site-admin">
+        {% include 'menu_navegacao.html' %}
+    </header>
 
     <div class="header admin-header">
         <h2><i class="fa-solid fa-database me-2"></i>Gestão Administrativa de Databases - {{ servidor_atual }}</h2>
@@ -4179,7 +4202,7 @@ HTML_REDEFINIR = r"""
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ url_for('static', filename='csrf.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
     <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body>
@@ -4189,7 +4212,9 @@ HTML_REDEFINIR = r"""
     <!-- Overlay para focus trap em modais -->
     <div class="focus-trap-overlay" aria-hidden="true"></div>
 
-    {% include 'menu_navegacao.html' %}
+    <header class="barra-site">
+        {% include 'menu_navegacao.html' %}
+    </header>
 
     <main id="conteudo-principal" class="d-flex justify-center items-center" style="min-height: calc(100vh - 80px); padding: var(--space-4);">
         <div class="card" style="width: 100%; max-width: 400px; padding: var(--space-6);">
@@ -4270,7 +4295,7 @@ HTML_LOGIN = r"""
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ url_for('static', filename='csrf.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
     <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body>
@@ -4280,7 +4305,9 @@ HTML_LOGIN = r"""
     <!-- Overlay para focus trap em modais -->
     <div class="focus-trap-overlay" aria-hidden="true"></div>
 
-    {% include 'menu_navegacao.html' %}
+    <header class="barra-site">
+        {% include 'menu_navegacao.html' %}
+    </header>
 
     <main id="conteudo-principal" class="d-flex justify-center items-center" style="min-height: calc(100vh - 80px); padding: var(--space-4);">
         <div class="card" style="width: 100%; max-width: 380px; padding: var(--space-6);">
@@ -4335,7 +4362,7 @@ HTML_ESQUECI_SENHA = r"""
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ url_for('static', filename='csrf.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
     <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body>
@@ -4345,7 +4372,9 @@ HTML_ESQUECI_SENHA = r"""
     <!-- Overlay para focus trap em modais -->
     <div class="focus-trap-overlay" aria-hidden="true"></div>
 
-    {% include 'menu_navegacao.html' %}
+    <header class="barra-site">
+        {% include 'menu_navegacao.html' %}
+    </header>
 
     <main id="conteudo-principal" class="d-flex justify-center items-center" style="min-height: calc(100vh - 80px); padding: var(--space-4);">
         <div class="card" style="width: 100%; max-width: 380px; padding: var(--space-6);">
@@ -4394,7 +4423,7 @@ HTML_REGISTER = r"""
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body>
@@ -4404,7 +4433,9 @@ HTML_REGISTER = r"""
     <!-- Overlay para focus trap em modais -->
     <div class="focus-trap-overlay" aria-hidden="true"></div>
 
-    {% include 'menu_navegacao.html' %}
+    <header class="barra-site">
+        {% include 'menu_navegacao.html' %}
+    </header>
 
     <main id="conteudo-principal" class="d-flex justify-center items-center" style="flex: 1; padding: var(--space-4);">
         <div class="card" style="width: 100%; max-width: 380px; padding: var(--space-6);">
@@ -5491,11 +5522,13 @@ HTML_IMPORTAR_LOJAS = r"""
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body>
-    {% include 'menu_navegacao.html' %}
+    <header class="barra-site">
+        {% include 'menu_navegacao.html' %}
+    </header>
     <div class="card-import" style="{% if duplicatas %}max-width: 1100px;{% endif %}">
         <h3 class="mb-1">📥 Importar Lojas (.xlsx)</h3>
         <p class="text-muted small">A planilha deve ter as colunas: <code>{{ colunas }}</code> em uma aba (a coluna <strong>CNAME</strong> é lida mas ignorada na importação). Se um alias já tiver lojas cadastradas, apenas as novas são adicionadas — identificadas pelo CNPJ (ou pelo LOJ_CODIGO quando a linha não tem CNPJ) — nada é apagado.</p>
@@ -5857,11 +5890,13 @@ HTML_ATUALIZAR_LOJAS_INFO = r"""
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body>
-    {% include 'menu_navegacao.html' %}
+    <header class="barra-site">
+        {% include 'menu_navegacao.html' %}
+    </header>
     <div class="card-atualizar">
         <h3 class="mb-1">🔄 Atualizar CodInfo e Situação (.xlsx)</h3>
         <p class="text-muted small">
@@ -6701,9 +6736,9 @@ HTML_BACKUPS_FTP = """
         .btn:hover { background: var(--cor-superficie-hover, #f1f5f9); }
         .btn-disparo { background: var(--cor-primaria); color: #ffffff; border-color: var(--cor-primaria); }
         .btn-disparo:hover { background: var(--cor-primaria-escura, #1d4ed8); }
-        /* ui.css zera o padding do body; restaura o respiro da página sem dobrar o do menu. */
-        html body { padding: 20px; }
-        html body > .navegacao-servidores { padding-inline: 0; }
+        /* A barra do site ocupa a largura toda; o conteúdo fica na faixa com o recuo padrão (.faixa-pagina). */
+        html body { padding: 0; }
+        .conteudo-backups-ftp { padding-block: 20px; }
         .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
         .stat-card { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: var(--raio); padding: 16px 22px; min-width: 150px; flex: 1; }
         .stat-card .valor { font-size: 2em; font-weight: 700; }
@@ -6775,11 +6810,14 @@ HTML_BACKUPS_FTP = """
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body>
-    {% include 'menu_navegacao.html' %}
+    <header class="barra-site">
+        {% include 'menu_navegacao.html' %}
+    </header>
+    <div class="faixa-pagina conteudo-backups-ftp">
     <div class="topo">
         <h2>💽 Status de Backups FTP</h2>
     </div>
@@ -6952,6 +6990,7 @@ HTML_BACKUPS_FTP = """
     {% include 'backups_ftp_admin.html' %}
     <script src="{{ url_for('static', filename='backups_ftp_admin.js') }}"></script>
     {% endif %}
+    </div>
 </body>
 </html>
 """

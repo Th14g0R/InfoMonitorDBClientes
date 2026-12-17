@@ -7,14 +7,12 @@
     <title>{{ "Novo funcionário" if novo else "Editar funcionário" }} — InfoMonitor</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
-    <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
+    <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261217-1">
     <script src="/static/csrf.js"></script>
     <script src="/static/ui.js?v=menu-20261023-1" defer></script>
 </head>
 <body>
-<header class="header-editar-funcionario container-sm" style="margin-top: 16px; padding: 0 var(--space-4);">
-    {% include 'menu_navegacao.html' %}
-</header>
+<header class="barra-site">{% include 'menu_navegacao.html' %}</header>
 <main id="conteudo-principal" class="container-sm" style="margin-top: 16px; margin-bottom: 32px; padding: 0 var(--space-4);">
     <div class="nav-bar" style="flex-wrap: wrap; gap: var(--space-3);">
         <div class="d-flex align-center gap-2">

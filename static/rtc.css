@@ -2,46 +2,15 @@
    RTC — Reforma Tributária por NCM 2027
    CSS extraído do protótipo Sistema_Reforma_Tributaria_NCM_2027.html.
    Tudo fica sob .rtc-app para não vazar para o resto do site.
-   Ordem: (1) cabeçalho do site no padrão de /cnpj, (2) neutralização das
+   Ordem: (1) ajuste à barra do site (.barra-site), (2) neutralização das
    regras globais do ui.css, (3) CSS original escopado, (4) encaixe no
    layout do site, (5) tema escuro do ui.js ([data-theme="dark"]).
    ===================================================================== */
 
-/* ---------- (1) Cabeçalho do site: barra única, compacta e fixa ---------- */
-/* --rtc-topo = altura da barra; a barra lateral e o título da RTC grudam logo abaixo. */
-:root { --rtc-topo: 47px; }
-.rtc-site-header {
-  position: sticky; top: 0; z-index: 1000;
-  background: var(--cor-superficie);
-  border-bottom: 1px solid var(--cor-borda);
-  box-shadow: var(--shadow-sm);
-  padding: 6px 12px;
-}
-.rtc-site-header-inner { width: 100%; min-width: 0; }
-.rtc-site-header .navegacao-servidores { flex-wrap: nowrap; gap: 4px; padding: 0; }
-.rtc-site-header .navegacao-servidores > .btn,
-.rtc-site-header .navegacao-servidores > .menu-acoes > summary.btn,
-.rtc-site-header .menu-direita > .btn,
-.rtc-site-header .menu-direita > .menu-acoes > summary.btn,
-.rtc-site-header .theme-toggle {
-  min-height: 34px; height: 34px; padding: 0 8px; font-size: 12.5px; gap: 4px;
-}
-.rtc-site-header .theme-toggle { width: 34px; padding: 0; justify-content: center; }
-.rtc-site-header .seletor-servidor select { height: 34px; max-width: 185px; padding: 0 24px 0 8px; font-size: 12.5px; }
-.rtc-site-header .validador-pill { min-height: 34px; padding: 2px 5px; gap: 3px; }
-.rtc-site-header .validador-senha-pill { height: 26px; padding: 0 6px; }
-.rtc-site-header .validador-pill-input { height: 26px; width: 66px; }
-.rtc-site-header .menu-conta .nome-conta { max-width: 96px; }
-.rtc-site-header .menu-direita { gap: 4px; }
-.rtc-site-header a[href="/rtc"][aria-current="page"] {
-  background: var(--cor-primaria-escura); color: #fff;
-}
-/* Telas sem espaço para tudo em uma linha: volta a quebrar e deixa de ser fixa. */
-@media (max-width: 1419px) {
-  :root { --rtc-topo: 0px; }
-  .rtc-site-header { position: relative; }
-  .rtc-site-header .navegacao-servidores { flex-wrap: wrap; }
-}
+/* ---------- (1) Cabeçalho do site ---------- */
+/* A barra compacta e fixa agora é o componente comum .barra-site (menu_navegacao.css).
+   --rtc-topo acompanha a altura dela para a barra lateral e o título da RTC. */
+.rtc-app { --rtc-topo: var(--barra-site-altura, 0px); }
 
 /* ---------- (2) Neutraliza regras globais do ui.css dentro do RTC ---------- */
 .rtc-app { display: block; min-width: 0; }
@@ -463,7 +432,7 @@
   .rtc-app *, .rtc-app *::before, .rtc-app *::after { animation: none !important; transition: none !important; }
 }
 @media print {
-  .rtc-site-header, .skip-link { display: none !important; }
+  .skip-link { display: none !important; }
 }
 
 /* ---------- (5) Tema escuro (atributo data-theme do ui.js) ---------- */

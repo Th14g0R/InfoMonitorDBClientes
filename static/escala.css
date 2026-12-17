@@ -25,14 +25,13 @@
   --esc-in-bg: #172554; --esc-in-bd: #1e40af; --esc-in-tx: #93c5fd;
 }
 
-.topo-site-escala { padding: 12px var(--recuo-pagina) 0; }
 
 .escala-app, .escala-app * { box-sizing: border-box; min-width: 0; }
 .escala-app button, .escala-app input, .escala-app select, .escala-app textarea { font: inherit; color: inherit; }
 
 /* Topo da escala (abaixo do menu do site) */
 .escala-app .topo-fixo { background: var(--cor-fundo); padding: 12px var(--recuo-pagina) 10px; border-bottom: 1px solid var(--cor-borda); z-index: 50; }
-@media (min-width: 900px) { .escala-app .topo-fixo { position: sticky; top: 0; } }
+@media (min-width: 900px) { .escala-app .topo-fixo { position: sticky; top: var(--barra-site-altura); } }
 .escala-app .linha-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .escala-app .topo-fixo h2 { margin: 0; font-weight: 700; font-size: clamp(1.2rem, 2.5vw, 1.45rem); }
 .escala-app .search-input { padding: 8px 12px; font-size: 16px; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); width: 240px; background: var(--cor-superficie); }
@@ -148,7 +147,6 @@
 .escala-app .lista-fer td, .escala-app .lista-fer th { font-size: .9em; padding: 6px 8px; }
 
 @media (max-width: 600px) {
-  .topo-site-escala { padding: 10px 12px 0; }
   .escala-app .topo-fixo { padding: 12px; }
   .escala-app .container { padding: 12px; }
   .escala-app .search-input, .escala-app .search-box { width: 100%; }
@@ -158,7 +156,7 @@
   .escala-app *, .escala-app *::before, .escala-app *::after { animation: none !important; transition: none !important; }
 }
 @media print {
-  .topo-site-escala, .skip-link, .escala-app .topo-fixo .botoes, .escala-app .search-box, .escala-app .legenda, .escala-app .no-print { display: none !important; }
+  .skip-link, .escala-app .topo-fixo .botoes, .escala-app .search-box, .escala-app .legenda, .escala-app .no-print { display: none !important; }
   .escala-app .topo-fixo { position: static; border: 0; }
   .escala-app .scroll { max-height: none; overflow: visible; border: 0; }
   body { background: #fff; }

@@ -387,6 +387,12 @@ HTML_INTERFACE = """
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         /* Horarios-specific styles that extend the design system */
+        .topo-horarios { position: sticky; top: var(--barra-site-altura); z-index: 20; }
+        [id^="secao-"] { scroll-margin-top: calc(var(--barra-site-altura) + 3.5rem); }
+        @media (max-width: 700px) {
+            .topo-horarios { position: static; }
+            [id^="secao-"] { scroll-margin-top: 12px; }
+        }
         .nav-bar { 
             position: sticky; 
             top: 0; 
@@ -541,7 +547,7 @@ HTML_INTERFACE = """
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="{{ url_for('static', filename='csrf.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261023-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
 </head>
 <body>
@@ -551,9 +557,12 @@ HTML_INTERFACE = """
     <!-- Overlay para focus trap em modais -->
     <div class="focus-trap-overlay" aria-hidden="true"></div>
 
-    <div class="topo-horarios faixa-pagina" style="position: sticky; top: 0; z-index: var(--z-sticky, 100); background: var(--cor-superficie); border-bottom: 1px solid var(--cor-borda); padding: 12px 20px 8px 20px;">
-        <h2 style="margin: 0 0 6px 0; font-size: 1.3rem;">🗓️ Controle de Horários, Cobertura e Rodízio</h2>
+    <header class="barra-site">
         {% include 'menu_navegacao.html' %}
+    </header>
+
+    <div class="topo-horarios faixa-pagina" style="background: var(--cor-superficie); padding: 10px 20px 0 20px;">
+        <h2 style="margin: 0; font-size: 1.2rem;">🗓️ Controle de Horários, Cobertura e Rodízio</h2>
     </div>
 
     <div class="faixa-pagina" style="background: var(--cor-superficie); border-bottom: 1px solid var(--cor-borda); padding: 8px 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
@@ -2375,12 +2384,12 @@ def editar_ausencia(id):
     <title>Editar Ausência — InfoMonitor</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
-    <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261023-1">
+    <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261217-1">
     <script src="/static/csrf.js"></script>
     <script src="/static/ui.js?v=menu-20261023-1" defer></script>
 </head>
 <body>
-<header class="header-editar-ausencia" style="max-width: 860px; margin: 16px auto 0 auto; padding: 0 var(--space-4);">
+<header class="barra-site">
     {menu_html}
 </header>
 <main id="conteudo-principal" class="container" style="max-width: 860px; width: 100%; box-sizing: border-box; margin: 16px auto 32px auto; padding: 0 var(--space-4);">
@@ -3052,7 +3061,7 @@ def _render_form_editar_escala_domingo(item_id, data_domingo, funcionario_id, ob
     <title>Editar Plantão de Domingo — InfoMonitor</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="/static/ui.css">
-    <link rel="stylesheet" href="/static/menu_navegacao.css">
+    <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261217-1">
     <script src="/static/csrf.js"></script>
     <script src="/static/ui.js" defer></script>
 </head>
