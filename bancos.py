@@ -1088,6 +1088,8 @@ configurar_escala(bancos_bp, tem_permissao, get_db_connection)
 try:
     from agentes_npx import configurar_agentes
     configurar_agentes(bancos_bp, get_db_connection, tem_permissao)
+    from integracoes import configurar_integracoes
+    configurar_integracoes(bancos_bp, lambda: get_db_connection())
 except Exception as _e_agentes:
     LOGGER.warning("Não foi possível inicializar o painel de agentes: %s", _e_agentes)
 try:
@@ -3912,6 +3914,9 @@ HTML_ADMIN = r"""
         <div class="modal-content" style="max-width: 450px; margin: 5% auto; padding: 25px; border-radius: 8px; background: var(--cor-superficie);">
             <h3 id="tituloModalPerfil" style="margin-top:0; color: var(--cor-texto);"><i class="fa-solid fa-id-card me-2"></i>Meu Perfil</h3>
             
+            {% if session.get('eh_master') %}
+            <a class="btn btn-outline-primary mb-3" href="/admin/integracoes">Integrações de telefonia</a>
+            {% endif %}
             <form id="formPerfil" onsubmit="salvarPerfil(event)">
                 <div class="form-group" style="margin-bottom: 12px;">
                     <label class="form-label fw-bold">Nome:</label>

@@ -212,6 +212,10 @@ class SameOriginRedirectHandler(urlrequest.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, target)
 
 
+class CredenciaisPainelRecusadas(RuntimeError):
+    pass
+
+
 class ClientePainelNpx:
     """Cliente para automação de ações operacionais no painel web da NPX (Rails/Devise).
 
@@ -358,6 +362,8 @@ class ClientePainelNpx:
             except urlerror.HTTPError as erro:
                 self._login_falha_em = self._clock()
                 LOGGER.warning('HTTP %s no login do painel NPX: %s', erro.code, type(erro).__name__)
+                if erro.code == 422:
+                    raise CredenciaisPainelRecusadas('Login recusado pela NPX. Confira o e-mail e a senha em Integrações.') from None
                 raise RuntimeError('Credenciais inválidas ou erro no login do painel NPX.')
             except Exception as erro:
                 self._login_falha_em = self._clock()
@@ -451,6 +457,8 @@ class ClientePainelNpx:
 
             try:
                 status, texto, url_final = self._requisicao_acao(endpoint, params_envio)
+            except CredenciaisPainelRecusadas as erro:
+                return {'ok': False, 'http': 502, 'mensagem': str(erro)}
             except Exception as erro:
                 LOGGER.warning('Falha de rede na ação %s do painel NPX: %s', acao, type(erro).__name__)
                 return {'ok': False, 'http': 502, 'mensagem': 'Falha na comunicação com o painel NPX.'}
@@ -473,6 +481,8 @@ class ClientePainelNpx:
                 try:
                     self.autenticar(forcar=True)
                     status, texto, url_final = self._requisicao_acao(endpoint, params_envio)
+                except CredenciaisPainelRecusadas as erro:
+                    return {'ok': False, 'http': 502, 'mensagem': str(erro)}
                 except Exception:
                     LOGGER.warning('Falha na re-autenticação do painel NPX.')
                     return {'ok': False, 'http': 502,
@@ -1041,6 +1051,22 @@ def configurar_agentes(bp, conectar, tem_permissao, cliente=None, cliente_painel
     bp.coletor_pbx = coletor_pbx
     bp.cliente_npx = cliente
     bp.cliente_painel_npx = cliente_painel
+
+    def aplicar_integracao(tipo, novo):
+        nonlocal cliente, cliente_painel, coletor_pbx
+        if tipo == 'painel':
+            cliente_painel = coletor.cliente_painel = bp.cliente_painel_npx = novo
+        elif tipo == 'npx':
+            cliente = coletor.cliente = bp.cliente_npx = novo
+            coletor.forcar_releitura()
+        elif tipo == 'pbx':
+            anterior = coletor_pbx
+            coletor_pbx = bp.coletor_pbx = ColetorPbx(cliente=novo)
+            anterior.parar()
+        else:
+            raise ValueError('Integração desconhecida')
+
+    bp.aplicar_integracao = aplicar_integracao
 
     def pode():
         return bool(tem_permissao(PERMISSAO))

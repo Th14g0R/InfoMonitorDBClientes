@@ -1,6 +1,31 @@
 # InfoMonitorDBClientes
 Monitor de clientes hospedados no datacenter da Infobrasil Sistemas
 
+## Integrações de telefonia
+
+O usuário Master acessa **Meu perfil → Integrações de telefonia**. As credenciais são globais.
+Use [HTTPS na rede interna](docs/https-interno.md) antes de preencher os campos. Mantenha os endereços
+`NPX_PAINEL_URL`, `NPX_API_URL` e `PBX_BASE_URL` no servidor.
+
+Para habilitar a gravação, crie uma chave Fernet exclusiva em um diretório privado fora
+do projeto. No Windows, com o ambiente virtual ativo e a pasta protegida já criada, execute uma vez
+
+```powershell
+python -c "from cryptography.fernet import Fernet; open(r'C:\ProgramData\InfoMonitorKeys\telefonia.key','xb').write(Fernet.generate_key())"
+```
+
+Defina `INTEGRACOES_KEY_PATH=C:\ProgramData\InfoMonitorKeys\telefonia.key` no arquivo
+`.env` do serviço e reinicie o serviço. Restrinja a leitura à conta do serviço e aos
+administradores. Guarde uma cópia da chave separada do banco. Também é possível fornecer
+`INTEGRACOES_FERNET_KEY` pelo ambiente quando o caminho estiver vazio.
+
+Use e-mail e senha no painel NPX, token na API NPX e token e chave na NossaTelecom.
+**Testar conexão** valida os dados digitados. **Salvar alterações** valida e aplica
+as credenciais cifradas no processo atual. **Reconectar** usa as credenciais salvas.
+Se houver vários processos, reinicie os demais para sincronizar a alteração.
+Sem registro legível, o sistema usa as credenciais do ambiente carregadas na inicialização.
+Se perder a chave, configure outra e cadastre novamente as credenciais.
+
 ## Teste local
 
 Instale as dependências com `python -m pip install -r requirements.lock`, copie
