@@ -82,6 +82,9 @@
                 {% else %}
                     <button type="button" onclick="return avisarSemPermissao('Gestão de Bancos')">Meu perfil</button>
                 {% endif %}
+                {% if session.get('eh_master') %}
+                    <a href="/admin/integracoes">Integrações</a>
+                {% endif %}
                 <hr>
                 <form action="/admin/logout" method="POST">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
