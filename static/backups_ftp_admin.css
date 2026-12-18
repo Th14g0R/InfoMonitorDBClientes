@@ -22,7 +22,7 @@
     border-radius: var(--raio, 8px);
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
     width: 100%;
-    max-width: 680px;
+    max-width: 960px;
     max-height: 90vh;
     overflow-y: auto;
     padding: 20px 24px;
@@ -255,4 +255,118 @@
     max-width: 100%;
     overflow-wrap: anywhere;
     word-break: break-word;
+}
+
+.ftp-rotina-card {
+    padding: 14px;
+    border: 1px solid var(--cor-borda, #e2e8f0);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+    flex: none;
+}
+
+.ftp-rotina-card-topo,
+.ftp-rotina-card-topo > div,
+.ftp-bloco-senha,
+.ftp-bloco-senha > div,
+.ftp-rotina-card-rodape,
+.ftp-acoes-lista {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ftp-rotina-card-topo h4 { margin: 0; }
+.ftp-rotina-card-topo > div:last-child,
+.ftp-rotina-card-rodape > button { margin-left: auto; }
+.ftp-rotina-card-rodape {
+    border-top: 1px solid var(--cor-borda, #e2e8f0);
+    margin-top: 12px;
+    padding-top: 10px;
+    font-size: .88em;
+}
+.ftp-rotina-card .ftp-rotina-detalhes-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ftp-rotina-card .btn { max-width: 100%; white-space: normal; }
+
+#ftp-tabela-versoes-container { container-type: inline-size; }
+.ftp-tabela-versoes {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0;
+    font-size: 13px;
+}
+.ftp-tabela-versoes :is(th, td) {
+    padding: 10px 5px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--cor-borda, #e2e8f0);
+}
+.ftp-tabela-versoes th:nth-child(1) { width: 54px; }
+.ftp-tabela-versoes th:nth-child(3) { width: 78px; }
+.ftp-tabela-versoes th:nth-child(4) { width: 12%; }
+.ftp-tabela-versoes th:nth-child(5) { width: 136px; }
+.ftp-tabela-versoes th:nth-child(6) { width: 148px; }
+.ftp-tabela-versoes td:nth-child(5) { white-space: nowrap; }
+.ftp-tabela-versoes small {
+    display: block;
+    margin-top: 4px;
+    color: var(--cor-texto-suave, #64748b);
+}
+.ftp-tabela-versoes .btn { padding: 5px 8px; font-size: 12px; min-width: 0; }
+.ftp-tabela-versoes small .btn { padding: 2px 4px; }
+
+@container (max-width: 760px) {
+    .ftp-tabela-versoes, .ftp-tabela-versoes tbody { display: block; }
+    .ftp-tabela-versoes thead { display: none; }
+    .ftp-tabela-versoes tr {
+        display: block;
+        padding: 10px;
+        border: 1px solid var(--cor-borda, #e2e8f0);
+        border-radius: 8px;
+        margin-bottom: 10px;
+    }
+    .ftp-tabela-versoes td { display: block; padding: 5px; border: none; }
+    .ftp-tabela-versoes td::before {
+        display: block;
+        content: attr(data-rotulo);
+        font-weight: 600;
+        margin-bottom: 3px;
+    }
+}
+
+.ftp-leitor {
+    display: flex;
+    overflow: auto;
+    white-space: pre;
+    word-break: normal;
+    min-height: 0;
+}
+#ftp-numeros-list {
+    user-select: none;
+    color: #94a3b8;
+    text-align: right;
+    margin-right: 16px;
+}
+#ftp-pre-conteudo-list {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    white-space: pre;
+    color: inherit;
+    background: transparent;
+    overflow: visible;
+}
+@media (max-width: 760px) {
+    .ftp-rotina-card .ftp-rotina-detalhes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ftp-rotina-card-rodape > button { width: 100%; }
+}
+
+#ftp-visao-listas-cobian > div:first-child,
+#ftp-visao-listas-cobian > div:first-child > div {
+    flex-wrap: wrap;
+    gap: 8px;
 }
