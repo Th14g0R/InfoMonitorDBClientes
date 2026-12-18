@@ -3,7 +3,7 @@
     <div class="ftp-admin-modal-card">
         <div class="ftp-admin-modal-header">
             <h3 id="ftp-modal-titulo" style="margin: 0; font-size: 1.15em; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;">
-                ⚙ Rotinas de Backup — <span id="ftp-modal-alias" style="color: var(--cor-primaria, #2563eb);"></span>
+                ⚙ Rotinas de Backup
             </h3>
             <button type="button" class="ftp-admin-btn-close" id="btn-fechar-modal-ftp" aria-label="Fechar painel">&times;</button>
         </div>
@@ -112,8 +112,8 @@
             <div id="ftp-upload-list-box" style="background: var(--cor-fundo, #f8fafc); border: 1px dashed var(--cor-borda, #e2e8f0); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
                 <span style="font-size: 0.85em; font-weight: 600; display: block; margin-bottom: 6px;">Enviar Nova Versão (.list / .lst máx 2 MiB):</span>
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                    <input type="file" id="ftp-input-arquivo-list" accept=".list,.lst" class="ftp-input" style="flex: 1; padding: 4px;">
-                    <input type="text" id="ftp-input-comentario-list" class="ftp-input" placeholder="Comentário da versão (opcional)" style="flex: 1;">
+                    <input type="file" id="ftp-input-arquivo-list" accept=".list,.lst" class="ftp-input" style="flex: 1 1 210px; min-width: 0; padding: 4px;">
+                    <input type="text" id="ftp-input-comentario-list" class="ftp-input" placeholder="Comentário (opcional)" aria-label="Comentário da versão" style="flex: 1 1 235px; min-width: 0;">
                     <button type="button" class="btn btn-sm btn-disparo" id="btn-enviar-arquivo-list">Upload e Versionar</button>
                 </div>
             </div>
@@ -131,11 +131,16 @@
                     <button type="button" class="ftp-admin-btn-close" id="btn-fechar-submodal-conteudo">&times;</button>
                 </div>
                 <div id="ftp-aviso-submodal" style="font-size: 0.78em; color: var(--cor-texto-suave, #64748b); margin-bottom: 8px;">
-                    Visualização somente-leitura sanitizada. Download bruto desabilitado.
+                    Somente leitura.
                 </div>
-                <pre id="ftp-pre-conteudo-list" class="ftp-codigo-pre"></pre>
+                <div class="ftp-codigo-pre ftp-leitor" tabindex="0">
+                    <span id="ftp-numeros-list" aria-hidden="true"></span>
+                    <pre id="ftp-pre-conteudo-list"></pre>
+                </div>
                 <div style="text-align: right; margin-top: 10px;">
-                    <button type="button" class="btn btn-sm" id="btn-fechar-submodal-conteudo-rodape">Fechar Visualização</button>
+                    <button type="button" class="btn btn-sm" id="ftp-copiar-list">Copiar</button>
+                    <button type="button" class="btn btn-sm" id="ftp-exportar-list">Exportar</button>
+                    <button type="button" class="btn btn-sm" id="btn-fechar-submodal-conteudo-rodape">Fechar</button>
                 </div>
             </div>
         </div>

@@ -29,7 +29,9 @@
 
     // Elementos do DOM
     const modal = document.getElementById('modal-backups-ftp-admin');
-    const modalAlias = document.getElementById('ftp-modal-alias');
+    const copiarLista = document.getElementById('ftp-copiar-list');
+    const baixarLista = document.getElementById('ftp-exportar-list');
+    const numerosLista = document.getElementById('ftp-numeros-list');
     const alertaBox = document.getElementById('ftp-admin-alerta');
     const btnFecharModal = document.getElementById('btn-fechar-modal-ftp');
     const selectCliente = document.getElementById('ftp-select-cliente');
@@ -116,6 +118,10 @@
     }
 
     function mostrarAlerta(msg, tipo = 'erro') {
+        if (submodalConteudo?.style.display === 'flex') {
+            document.getElementById('ftp-aviso-submodal').textContent = msg;
+            return;
+        }
         if (!alertaBox) return;
         alertaBox.textContent = msg;
         alertaBox.style.display = 'block';
@@ -136,7 +142,7 @@
         alertaBox.style.display = 'none';
     }
 
-    async function apiFetch(url, options = {}) {
+    async function apiFetch(url, options = {}, arquivo = false) {
         const headers = options.headers || {};
         const method = (options.method || 'GET').toUpperCase();
         if (method !== 'GET') {
@@ -155,6 +161,12 @@
                 return { ok: false, status: 302, erro: 'Sessão expirada. Redirecionando para login...' };
             }
 
+            if (arquivo && resp.ok) {
+                const header = resp.headers.get('Content-Disposition') || '';
+                const nome = /filename="?([A-Za-z0-9_.-]+)"?/i.exec(header)?.[1];
+                if (!nome) return { ok: false, erro: 'Arquivo indisponível.' };
+                return { ok: true, nome, blob: await resp.blob() };
+            }
             const data = await resp.json().catch(() => null);
 
             if (!resp.ok) {
@@ -239,7 +251,6 @@
         if (!selecionado && clientes.length > 0) {
             selecionado = clientes[0];
             aliasAtual = selecionado;
-            if (modalAlias) modalAlias.textContent = aliasAtual;
             carregarRotinasCliente(aliasAtual);
         }
 
@@ -277,10 +288,6 @@
         limparAlerta();
         limparTimerSenhaForm();
 
-        if (modalAlias) {
-            modalAlias.textContent = aliasAtual;
-        }
-
         // Exibe Visão 1 e oculta as demais
         visaoRotinas.style.display = 'block';
         visaoFormRotina.style.display = 'none';
@@ -315,6 +322,9 @@
     }
 
     function fecharSubmodalList() {
+        if (numerosLista) numerosLista.textContent = '';
+        if (copiarLista) copiarLista.onclick = null;
+        if (baixarLista) baixarLista.onclick = null;
         if (submodalConteudo) {
             submodalConteudo.style.display = 'none';
         }
@@ -549,7 +559,8 @@
             const infoList = document.createElement('span');
             infoList.className = 'info-listas';
             if (rotina.total_listas > 0 && rotina.ultima_lista) {
-                infoList.textContent = `📄 Cobian: v${rotina.ultima_lista.versao_numero} (${rotina.ultima_lista.tamanho_bytes} B) - ${rotina.ultima_lista.enviado_em ? rotina.ultima_lista.enviado_em.substring(0, 10) : ''}`;
+                const lista = rotina.ultima_lista;
+                infoList.textContent = `Lista Cobian: v${lista.versao_numero} · ${tamanhoLista(lista)} · ${dataLista(lista)}`;
             } else {
                 infoList.textContent = '📄 Nenhuma lista Cobian enviada';
             }
@@ -1013,6 +1024,28 @@
         carregarVersoesListas(rotina.id);
     }
 
+    function tamanhoLista(v) {
+        return (v.tamanho_bytes / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' KB';
+    }
+
+    function dataLista(v) {
+        const data = new Date(v.enviado_em);
+        if (!v.enviado_em || Number.isNaN(data.getTime())) return '—';
+        const hora = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        return `${data.toLocaleDateString('pt-BR')} ${hora}`;
+    }
+
+    async function exportarLista(rotinaId, versaoId) {
+        const res = await apiFetch(`/admin/backups-ftp/rotina/${rotinaId}/lista/${versaoId}/exportar`,
+            { method: 'POST' }, true);
+        if (!res.ok) return mostrarAlerta(res.erro);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(res.blob);
+        link.download = res.nome;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    }
+
     async function carregarVersoesListas(rotinaId) {
         const genAtual = geracaoRequisicao;
         containerTabelaVersoes.textContent = 'Carregando histórico de listas Cobian...';
@@ -1042,57 +1075,54 @@
 
         const thead = document.createElement('thead');
         const trH = document.createElement('tr');
-        ['Versão', 'Tamanho', 'Encoding', 'SHA-256', 'Enviado Por', 'Data / Hora', 'Ações'].forEach(thNome => {
+        const colunas = ['Versão', 'Arquivo e comentário', 'Tamanho', 'Enviado por', 'Data', 'Ações'];
+        colunas.forEach(nome => {
             const th = document.createElement('th');
-            th.textContent = thNome;
+            th.textContent = nome;
             trH.appendChild(th);
         });
         thead.appendChild(trH);
         tabela.appendChild(thead);
 
+        function botao(texto, clicar) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm';
+            btn.textContent = texto;
+            btn.addEventListener('click', clicar);
+            return btn;
+        }
+
         const tbody = document.createElement('tbody');
         versoes.forEach(v => {
-            const tr = document.createElement('tr');
-
-            const tdV = document.createElement('td');
-            tdV.style.fontWeight = '700';
-            tdV.textContent = `v${v.versao_numero}`;
-            tr.appendChild(tdV);
-
-            const tdTam = document.createElement('td');
-            tdTam.textContent = `${v.tamanho_bytes} B`;
-            tr.appendChild(tdTam);
-
-            const tdEnc = document.createElement('td');
-            tdEnc.textContent = v.encoding_detectado || '—';
-            tr.appendChild(tdEnc);
-
-            const tdHash = document.createElement('td');
-            const codeHash = document.createElement('code');
-            codeHash.textContent = (v.checksum_sha256 || '').substring(0, 12) + '…';
-            codeHash.title = v.checksum_sha256;
-            tdHash.appendChild(codeHash);
-            tr.appendChild(tdHash);
-
-            const tdPor = document.createElement('td');
-            tdPor.textContent = v.enviado_por || '—';
-            tr.appendChild(tdPor);
-
-            const tdData = document.createElement('td');
-            tdData.textContent = v.enviado_em ? v.enviado_em.replace('T', ' ').substring(0, 19) : '—';
-            tr.appendChild(tdData);
-
-            const tdAcao = document.createElement('td');
-            const btnVer = document.createElement('button');
-            btnVer.type = 'button';
-            btnVer.className = 'btn btn-sm';
-            btnVer.textContent = '👁 Inspecionar';
-            btnVer.title = 'Inspecionar conteúdo da lista (auditado fail-closed)';
-            btnVer.addEventListener('click', () => inspecionarConteudoLista(rotinaId, v.id, v.versao_numero));
-            tdAcao.appendChild(btnVer);
-            tr.appendChild(tdAcao);
-
-            tbody.appendChild(tr);
+            const tr = tbody.insertRow();
+            function campo(texto) {
+                const td = tr.insertCell();
+                td.dataset.rotulo = colunas[td.cellIndex];
+                td.textContent = texto;
+                return td;
+            }
+            campo(`v${v.versao_numero}`);
+            const arquivo = campo(v.nome_original || '—');
+            if (v.comentario) {
+                const comentario = document.createElement('div');
+                comentario.textContent = v.comentario;
+                arquivo.appendChild(comentario);
+            }
+            const detalhe = document.createElement('small');
+            detalhe.textContent = `${v.encoding_detectado} · SHA-256 ${v.checksum_sha256.slice(0, 10)}… `;
+            const copiar = botao('Copiar', () => copiarTextoClipboard(v.checksum_sha256, 'SHA-256 copiado.'));
+            copiar.title = 'Copiar SHA-256 completo';
+            detalhe.appendChild(copiar);
+            arquivo.appendChild(detalhe);
+            campo(tamanhoLista(v));
+            campo(v.enviado_por_nome || (/^\d+$/.test(v.enviado_por) ? '—' : v.enviado_por));
+            campo(dataLista(v));
+            const acoes = document.createElement('div');
+            acoes.className = 'ftp-acoes-lista';
+            acoes.append(botao('Ver', () => inspecionarConteudoLista(rotinaId, v.id, v.versao_numero)),
+                botao('Exportar', () => exportarLista(rotinaId, v.id)));
+            campo('').appendChild(acoes);
         });
         tabela.appendChild(tbody);
         containerTabelaVersoes.appendChild(tabela);
@@ -1145,15 +1175,23 @@
 
     async function inspecionarConteudoLista(rotinaId, versaoId, versaoNumero) {
         limparAlerta();
+        const geracao = geracaoRequisicao;
         const res = await apiFetch(`/admin/backups-ftp/rotina/${rotinaId}/lista/${versaoId}/ver-conteudo`, {
             method: 'POST'
         });
 
+        if (geracao !== geracaoRequisicao) return;
         if (res.ok) {
-            submodalTitulo.textContent = `Conteúdo da Lista Cobian — Versão ${versaoNumero}`;
-            // Sanitização estrita: NUNCA usar innerHTML com conteúdo de lista
-            preConteudoList.textContent = res.data.conteudo;
+            const { conteudo, encoding_detectado } = res.data;
+            submodalTitulo.textContent = `Lista Cobian · v${versaoNumero} · ${encoding_detectado}`;
+            document.getElementById('ftp-aviso-submodal').textContent = 'Somente leitura.';
+            preConteudoList.textContent = conteudo;
+            const linhas = conteudo.split(/\r\n?|\n/).length;
+            numerosLista.textContent = Array.from({ length: linhas }, (_, i) => i + 1).join('\n');
+            copiarLista.onclick = () => copiarTextoClipboard(conteudo, 'Lista copiada.');
+            baixarLista.onclick = () => exportarLista(rotinaId, versaoId);
             submodalConteudo.style.display = 'flex';
+            preConteudoList.parentElement.scrollTo(0, 0);
         } else {
             mostrarAlerta(res.erro || 'Falha ao obter conteúdo da lista.', 'erro');
         }

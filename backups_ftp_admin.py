@@ -1290,17 +1290,31 @@ def configurar_backups_ftp_admin(bp: Blueprint, conectar, obter_status):
         try:
             cursor = conn.cursor()
             versoes_raw = cursor.execute("""
-                SELECT id, rotina_id, versao_numero, tamanho_bytes, encoding_detectado, checksum_sha256,
-                       enviado_por, enviado_em
-                FROM backups_ftp_listas_versoes
-                WHERE rotina_id = ?
-                ORDER BY versao_numero ASC
+                SELECT v.id, v.rotina_id, v.versao_numero, v.tamanho_bytes, v.encoding_detectado,
+                       v.checksum_sha256, v.enviado_por, v.enviado_em, u.nome AS enviado_por_nome,
+                       v.nome_original_cifrado, v.comentario_cifrado
+                FROM backups_ftp_listas_versoes v
+                LEFT JOIN usuarios u ON u.id = v.enviado_por
+                WHERE v.rotina_id = ?
+                ORDER BY v.versao_numero ASC
             """, (id,)).fetchall()
+
+            versoes = []
+            for row in versoes_raw:
+                item = dict(row)
+                contexto = f"list:{id}:{item['versao_numero']}"
+                for campo, sufixo in (('nome_original', 'nome'), ('comentario', 'comentario')):
+                    cifra = item.pop(campo + '_cifrado')
+                    try:
+                        item[campo] = decifrar_dado(cifra, f"{contexto}:{sufixo}") if cifra else ''
+                    except Exception:
+                        item[campo] = 'Indisponível'
+                versoes.append(item)
 
             return _resposta_com_headers({
                 'sucesso': True,
                 'rotina_id': id,
-                'versoes': [dict(v) for v in versoes_raw]
+                'versoes': versoes
             }, 200)
         finally:
             conn.close()
@@ -1426,6 +1440,14 @@ def configurar_backups_ftp_admin(bp: Blueprint, conectar, obter_status):
     @bp.route('/admin/backups-ftp/rotina/<int:id>/lista/<int:versao_id>/ver-conteudo', methods=['POST'])
     @_requer_master
     def ver_conteudo_lista(id, versao_id):
+        return _ler_lista(id, versao_id, exportar=False)
+
+    @bp.route('/admin/backups-ftp/rotina/<int:id>/lista/<int:versao_id>/exportar', methods=['POST'])
+    @_requer_master
+    def exportar_lista(id, versao_id):
+        return _ler_lista(id, versao_id, exportar=True)
+
+    def _ler_lista(id, versao_id, *, exportar):
         conn = conectar()
         conn.row_factory = sqlite3.Row
         try:
@@ -1440,6 +1462,29 @@ def configurar_backups_ftp_admin(bp: Blueprint, conectar, obter_status):
             if not versao:
                 return _resposta_com_headers({'erro': 'Versão de lista não encontrada.'}, 404)
 
+            numero = versao['versao_numero']
+            contexto = f"list:{id}:{numero}"
+            try:
+                conteudo = decifrar_dado(versao['conteudo_cifrado'], contexto + ':conteudo')
+                if exportar:
+                    cifra = versao['nome_original_cifrado']
+                    nome = secure_filename(decifrar_dado(cifra, contexto + ':nome') or '') if cifra else ''
+                    if not nome.lower().endswith(('.lst', '.list')):
+                        alias = secure_filename(rotina['cliente_alias']) or 'cobian'
+                        nome = f"{alias}-v{numero}.lst"
+                    encoding = versao['encoding_detectado'].upper()
+                    bom = {'UTF-16LE': b'\xff\xfe', 'UTF-8': b'\xef\xbb\xbf'}[encoding]
+                    dados = conteudo.encode(encoding)
+                    # O upload remove o BOM. O hash distingue versões com e sem ele.
+                    if hashlib.sha256(dados).hexdigest() != versao['checksum_sha256']:
+                        dados = bom + dados
+                    if hashlib.sha256(dados).hexdigest() != versao['checksum_sha256']:
+                        return _resposta_com_headers({
+                            'erro': 'Exportação recusada. O SHA-256 diverge do arquivo original.'
+                        }, 409)
+            except Exception:
+                return _resposta_com_headers({'erro': 'Erro ao decifrar ou reconstruir a lista.'}, 503)
+
             usuario_id = _obter_identificador_usuario()
             ip_origem = _obter_ip_cliente()
 
@@ -1451,21 +1496,24 @@ def configurar_backups_ftp_admin(bp: Blueprint, conectar, obter_status):
                     rotina_id=id,
                     versao_id=versao_id,
                     campo_ou_segredo='conteudo_lista',
-                    acao='inspecionar_list',
+                    acao='exportar_list' if exportar else 'inspecionar_list',
                     ip_origem=ip_origem,
                     resultado='sucesso'
                 )
             except Exception:
                 return _resposta_com_headers({'erro': 'Falha ao registrar auditoria de segurança.'}, 500)
 
-            try:
-                conteudo = decifrar_dado(versao['conteudo_cifrado'], f"list:{id}:{versao['versao_numero']}:conteudo")
-            except Exception:
-                return _resposta_com_headers({'erro': 'Erro ao descriptografar conteúdo da lista.'}, 503)
+            if exportar:
+                resposta = Response(dados, mimetype='application/octet-stream')
+                resposta.headers.set('Content-Disposition', 'attachment', filename=nome)
+                resposta.headers['Cache-Control'] = 'no-store'
+                resposta.headers['X-Content-Type-Options'] = 'nosniff'
+                return resposta
 
             return _resposta_com_headers({
                 'sucesso': True,
                 'versao_numero': versao['versao_numero'],
+                'encoding_detectado': versao['encoding_detectado'],
                 'conteudo': conteudo
             }, 200)
         finally:

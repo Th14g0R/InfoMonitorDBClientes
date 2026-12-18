@@ -596,6 +596,52 @@ class BackupsFtpAdminWebIntegrationTest(unittest.TestCase):
     # Cenário 7: Upload e Inspeção de Listas Cobian (.list / .lst)
     # -------------------------------------------------------------------------
 
+    def test_exportar_lista_cobian(self):
+        from unittest.mock import patch
+
+        self._login_master()
+        headers = {'X-CSRF-Token': self._obter_csrf()}
+        criada = self.client.post('/admin/backups-ftp/rotina', headers=headers,
+                                  json={'cliente_alias': 'CLIENTE-ALFA', 'nome_rotina': 'Exportar'})
+        base = f"/admin/backups-ftp/rotina/{criada.get_json()['rotina']['id']}"
+        original = b'\xff\xfe' + "{\r\nName=Cópia\r\nSource=C:\\Dados\r\nDestination=D:\\Backup\r\n}\r\n".encode('utf-16le')
+        upload = self.client.post(base + '/upload-list', headers=headers, data={
+            'arquivo': (BytesIO(original), '../../minha ação?.lst'), 'comentario': 'Inicial'
+        })
+        self.assertEqual(upload.status_code, 201, upload.data)
+        vid = upload.get_json()['versao']['id']
+        item = self.client.get(base + '/listas').get_json()['versoes'][0]
+        self.assertEqual(item['enviado_por_nome'], 'Admin Master')
+        self.assertEqual(item['comentario'], 'Inicial')
+        self.assertEqual(item['nome_original'], 'minha_acao.lst')
+        url = f'{base}/lista/{vid}/exportar'
+        self.assertEqual(self.client.post(url).status_code, 400)
+        with patch('backups_ftp_admin._gravar_auditoria_commit', side_effect=RuntimeError):
+            bloqueada = self.client.post(url, headers=headers)
+            self.assertEqual(bloqueada.status_code, 500)
+            self.assertNotIn('Content-Disposition', bloqueada.headers)
+        resposta = self.client.post(url, headers=headers)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.data, original)
+        self.assertEqual(resposta.mimetype, 'application/octet-stream')
+        self.assertIn('no-store', resposta.headers['Cache-Control'])
+        self.assertEqual(resposta.headers['Content-Disposition'], 'attachment; filename=minha_acao.lst')
+        conn = self.bancos_mod.get_db_connection()
+        try:
+            self.assertEqual(conn.execute(
+                "SELECT COUNT(*) FROM backups_ftp_auditoria WHERE versao_id=? AND acao='exportar_list'",
+                (vid,)).fetchone()[0], 1)
+            conn.execute("UPDATE backups_ftp_listas_versoes SET checksum_sha256='incorreto' WHERE id=?", (vid,))
+            conn.commit()
+        finally:
+            conn.close()
+        recusada = self.client.post(url, headers=headers)
+        self.assertEqual(recusada.status_code, 409)
+        self.assertIn('SHA-256', recusada.get_json()['erro'])
+        self.assertNotIn('Content-Disposition', recusada.headers)
+        self._login_comum()
+        self.assertEqual(self.client.post(url, headers={'X-CSRF-Token': self._obter_csrf()}).status_code, 403)
+
     def test_upload_e_inspecao_lista_cobian(self):
         """Upload de arquivo Cobian válido com BOM, limite de tamanho e inspeção auditada."""
         self._login_master()
