@@ -37,7 +37,9 @@
 
   <main class="ag-corpo">
     {% if not configurado %}
-    <div class="ag-aviso">A integração com a NPX não está configurada: defina <code>NPX_API_TOKEN</code> no arquivo <code>.env</code> do servidor e reinicie o serviço.</div>
+    <div id="configNpx" class="ag-aviso">{{ aviso_npx }}
+      {% if session.get('eh_master') %}<a href="/admin/integracoes">Abrir integrações</a>{% endif %}
+    </div>
     {% endif %}
     <div class="resumo">
       <div class="chip"><b id="nLog">–</b>logados</div>
@@ -48,6 +50,11 @@
       <div class="chip pausa"><b id="nPausa">–</b>em pausa</div>
       <div class="chip presa" title="Pausas acima do limite"><b id="nPresa">–</b>Excedidos</div>
     </div>
+    {% if faltam_pbx %}
+    <div id="configPbx" class="ag-aviso-pbx">PBX sem configuração completa. O Master deve informar {{ faltam_pbx|join(', ') }} em Meu perfil → Integrações de telefonia.
+      {% if session.get('eh_master') %}<a href="/admin/integracoes">Abrir integrações</a>{% endif %}
+    </div>
+    {% endif %}
     <div id="avisoPbx" class="ag-aviso-pbx" style="display:none;" role="status"></div>
     <div id="msg" role="status"></div>
     <div id="filas"><p class="mut">Carregando…</p></div>
@@ -77,6 +84,6 @@
   {% endif %}
 </div>
 <script type="application/json" id="cfg-agentes">{{ {'pode': pode_gerenciar, 'layout': layout_inicial} | tojson }}</script>
-<script src="/static/agentes.js?v=20261127-1"></script>
+<script src="/static/agentes.js?v=20261218-1"></script>
 </body>
 </html>

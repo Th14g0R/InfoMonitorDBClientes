@@ -4,27 +4,23 @@ Monitor de clientes hospedados no datacenter da Infobrasil Sistemas
 ## Integrações de telefonia
 
 O usuário Master acessa **Meu perfil → Integrações de telefonia**. As credenciais são globais.
-Use [HTTPS na rede interna](docs/https-interno.md) antes de preencher os campos. Mantenha os endereços
-`NPX_PAINEL_URL`, `NPX_API_URL` e `PBX_BASE_URL` no servidor.
+Use [HTTPS na rede interna](docs/https-interno.md) antes de preencher os campos. Informe a URL HTTPS de cada
+serviço, e-mail e senha do painel NPX, token da API NPX e token e chave da NossaTelecom.
+O ambiente só fornece valores iniciais enquanto não existir registro daquela integração.
 
-Para habilitar a gravação, crie uma chave Fernet exclusiva em um diretório privado fora
-do projeto. No Windows, com o ambiente virtual ativo e a pasta protegida já criada, execute uma vez
+**Testar conexão** valida sem gravar. **Salvar alterações** testa, grava e atualiza os
+coletores do processo atual. **Reconectar** usa a configuração em vigor. Campos de acesso
+vazios mantêm os dados atuais se a URL for a mesma. Para mudar de URL, redigite os dados.
+Os demais processos conferem as versões no banco a cada dois segundos quando há
+requisições. Visitantes de Agentes têm acesso de leitura. Para gerenciar agentes,
+cada usuário precisa da permissão correspondente.
 
-```powershell
-python -c "from cryptography.fernet import Fernet; open(r'C:\ProgramData\InfoMonitorKeys\telefonia.key','xb').write(Fernet.generate_key())"
-```
-
-Defina `INTEGRACOES_KEY_PATH=C:\ProgramData\InfoMonitorKeys\telefonia.key` no arquivo
-`.env` do serviço e reinicie o serviço. Restrinja a leitura à conta do serviço e aos
-administradores. Guarde uma cópia da chave separada do banco. Também é possível fornecer
-`INTEGRACOES_FERNET_KEY` pelo ambiente quando o caminho estiver vazio.
-
-Use e-mail e senha no painel NPX, token na API NPX e token e chave na NossaTelecom.
-**Testar conexão** valida os dados digitados. **Salvar alterações** valida e aplica
-as credenciais cifradas no processo atual. **Reconectar** usa as credenciais salvas.
-Se houver vários processos, reinicie os demais para sincronizar a alteração.
-Sem registro legível, o sistema usa as credenciais do ambiente carregadas na inicialização.
-Se perder a chave, configure outra e cadastre novamente as credenciais.
+No Windows, o DPAPI protege os dados no escopo da máquina, sem arquivo de chave.
+Restrinja o acesso ao banco e ao servidor, pois outras contas na mesma máquina podem
+decifrar os registros se obtiverem os dados. Ao restaurar em outra máquina, cadastre
+novamente cada integração. Registros Fernet antigos ainda usam a chave original para
+leitura. Salve novamente no Windows para migrar. Fora do Windows, os testes usam
+`INTEGRACOES_FERNET_KEY`.
 
 ## Teste local
 
