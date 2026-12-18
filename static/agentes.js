@@ -416,6 +416,8 @@
       waitingCalls = Number.isSafeInteger(j.waitingCalls) && j.waitingCalls >= 0 ? j.waitingCalls : null;
       painelConfigurado = j.painelConfigurado !== false;
       const pbxConn = j.pbxConnection || null;
+      if (j.npxConfigurado && $('configNpx')) $('configNpx').style.display = 'none';
+      if (pbxConn && pbxConn.configured && $('configPbx')) $('configPbx').style.display = 'none';
       const avisoPbx = $('avisoPbx');
       if (avisoPbx) {
         if (pbxConn && pbxConn.configured && !pbxConn.available) {

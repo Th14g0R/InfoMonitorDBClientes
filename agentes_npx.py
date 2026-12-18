@@ -122,7 +122,10 @@ class ClienteNpx:
         req = urlrequest.Request(self.base + caminho, data=dados, method=metodo, headers={
             'Access-token': self.token, 'Content-Type': 'application/json', 'Accept': 'application/json'})
         try:
-            with urlrequest.urlopen(req, timeout=self.timeout) as resp:
+            partes = urlparse.urlsplit(self.base)
+            origem = f'{partes.scheme}://{partes.netloc}'
+            opener = urlrequest.build_opener(SameOriginRedirectHandler(origem))
+            with opener.open(req, timeout=self.timeout) as resp:
                 return resp.status, resp.read().decode('utf-8', 'replace')
         except urlerror.HTTPError as erro:
             return erro.code, erro.read().decode('utf-8', 'replace')
@@ -243,6 +246,7 @@ class ClientePainelNpx:
         self._opener = None
         self._autenticado = False
         self._token_csrf = None
+        self.cliente_api = None
 
     def _validar_base_url(self):
         if not self.base:
@@ -284,7 +288,7 @@ class ClientePainelNpx:
             segredos.add(self.senha)
         if self.email and len(self.email) >= 3:
             segredos.add(self.email)
-        token_api = os.getenv('NPX_API_TOKEN', '').strip()
+        token_api = self.cliente_api.token if self.cliente_api else os.getenv('NPX_API_TOKEN', '').strip()
         if token_api and len(token_api) >= 8:
             segredos.add(token_api)
         if self._token_csrf and len(self._token_csrf) >= 8:
@@ -1054,14 +1058,20 @@ def configurar_agentes(bp, conectar, tem_permissao, cliente=None, cliente_painel
     bp.coletor_pbx = coletor_pbx
     bp.cliente_npx = cliente
     bp.cliente_painel_npx = cliente_painel
+    cliente_painel.cliente_api = cliente
 
     def aplicar_integracao(tipo, novo):
-        nonlocal cliente, cliente_painel, coletor_pbx
+        nonlocal cliente, cliente_painel, coletor_pbx, coletor
         if tipo == 'painel':
+            novo.cliente_api = cliente
             cliente_painel = coletor.cliente_painel = bp.cliente_painel_npx = novo
         elif tipo == 'npx':
-            cliente = coletor.cliente = bp.cliente_npx = novo
-            coletor.forcar_releitura()
+            # Não reutilize retratos ou relatórios de outra central.
+            anterior = coletor
+            cliente = bp.cliente_npx = novo
+            cliente_painel.cliente_api = novo
+            coletor = bp.coletor_agentes = ColetorAgentes(novo, cliente_painel=cliente_painel)
+            anterior.parar()
         elif tipo == 'pbx':
             anterior = coletor_pbx
             coletor_pbx = bp.coletor_pbx = ColetorPbx(cliente=novo)
@@ -1144,6 +1154,7 @@ def configurar_agentes(bp, conectar, tem_permissao, cliente=None, cliente_painel
         resposta = jsonify(
             atualizado=em.isoformat() if em else datetime.now(FUSO).isoformat(),
             erroNpx=erro_npx,
+            npxConfigurado=bool(cliente and cliente.configurado),
             layout=layout.obter(),
             podeGerenciar=pode_gerenciar,
             painelConfigurado=bool(cliente_painel and cliente_painel.configurado),
@@ -1156,7 +1167,11 @@ def configurar_agentes(bp, conectar, tem_permissao, cliente=None, cliente_painel
 
     @bp.route('/agentes', endpoint='agentes')
     def pagina_agentes():
-        return render_template('agentes.html', pode_gerenciar=pode(), configurado=cliente.configurado, aviso_npx=AVISO_NPX,
+        pbx = coletor_pbx.cliente
+        faltam = [nome for campo, nome in (('base_url', 'URL HTTPS'), ('token', 'token'), ('key', 'chave da API'))
+                  if not getattr(pbx, campo, None)]
+        return render_template('agentes.html', faltam_pbx=faltam, pode_gerenciar=pode(),
+                               configurado=cliente.configurado, aviso_npx=AVISO_NPX,
                                layout_inicial=layout.obter())
 
     @bp.route('/agentes/dados', endpoint='agentes_dados')

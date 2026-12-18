@@ -1043,6 +1043,16 @@ class RotasTest(unittest.TestCase):
         esperado = {'cols': 1, 'c1': ['InfoBrasil_Comercial'], 'c2': ['InfoBrasil_Suporte'], 'ord': {'col': 'name', 'dir': 1}}
         self.assertEqual(self.http.get('/agentes/dados').get_json()['layout'], esperado)
 
+    def test_pbx_indica_apenas_dados_ausentes(self):
+        pbx = self.app.blueprints['bancos'].coletor_pbx.cliente
+        pbx.base_url = 'https://central.example.org'
+        pbx.token = pbx.key = ''
+        self.assertIn('informar token, chave da API', self.http.get('/agentes').text)
+        pbx.token = 'teste'
+        self.assertIn('informar chave da API', self.http.get('/agentes').text)
+        pbx.key = 'teste'
+        self.assertNotIn('PBX sem configuração', self.http.get('/agentes').text)
+
     def test_sem_token_avisa_na_pagina(self):
         self.cliente.token = ''
         for master in (False, True):
