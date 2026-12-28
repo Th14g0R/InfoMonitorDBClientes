@@ -1,5 +1,7 @@
 from flask import Blueprint, render_template, render_template_string, request, redirect, url_for, session, flash, jsonify, send_file, abort
 import io
+import escala_trabalho
+import sabado_5x2
 import logging
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -240,6 +242,7 @@ def init_db():
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, jornadas_p)
         migrar_horarios(conn)
+        sabado_5x2.criar_tabela(conn)
         conn.commit()
 
 init_db()
@@ -274,9 +277,20 @@ def hora_para_minutos(h_str):
 
 def obter_proximo_sabado():
     hoje = date.today()
-    dias_ate_sabado = (5 - hoje.weekday()) if hoje.weekday() < 5 else 7
+    dias_ate_sabado = (5 - hoje.weekday()) % 7
     proximo_sabado = hoje + timedelta(days=dias_ate_sabado)
     return proximo_sabado.strftime('%Y-%m-%d')
+
+MOTIVO_FOLGA = "Folga 5x2"
+
+
+def linhas_folga(conn, inicio, fim, motivo):
+    if motivo and motivo != MOTIVO_FOLGA:
+        return []
+    return [(None, nome, MOTIVO_FOLGA, dia, dia, "", "")
+            for _, nome, dia in escala_trabalho.folgas_automaticas(conn, date.today())
+            if (not inicio or dia >= inicio) and (not fim or dia <= fim)]
+
 
 def calcular_cobertura_diaria(data_referencia=None):
     data_referencia = data_referencia or date.today().isoformat()
@@ -290,6 +304,10 @@ def calcular_cobertura_diaria(data_referencia=None):
                 WHERE ? BETWEEN data_inicio AND data_fim
             """, (data_referencia,))
             ausencias_lista = cursor.fetchall()
+            referencia = date.fromisoformat(data_referencia)
+            if referencia.weekday() < 5:
+                ausencias_lista.extend((fid, "", "") for fid, _, dia in escala_trabalho.folgas_automaticas(conn, referencia)
+                                       if dia == data_referencia)
 
         funcs = intervalos_cobertura(conn, data_referencia or date.today().isoformat())
         aniversariantes = {row[0] for row in conn.execute(
@@ -591,12 +609,13 @@ HTML_INTERFACE = """
     <!-- 1. ESCALA DE SÁBADOS -->
     <div class="card" id="secao-escala-sabado">
         <div class="section-header">
-            <h3>📅 Escala de Sábados (4h Por Técnico)</h3>
+            <h3>📅 Escala de Sábados · {{ '5x2' if sabado_auto else '4h por técnico' }}</h3>
         </div>
         
+        {% include 'ajustes_sabado.html' %}
         <div class="info-box info-box-primary d-flex flex-wrap justify-between items-center gap-3">
             <div class="d-flex gap-2 items-center flex-wrap">
-                {% if pode_editar_horarios() %}
+                {% if not sabado_auto and pode_editar_horarios() %}
                     <form action="/horarios/gerar_sugestao_sabado" method="POST" class="form-inline d-flex flex-wrap gap-2 items-center" onsubmit="return validarSabadoForm(this.data_sabado)">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <label>⚡ <strong>Gerar Rodízio:</strong></label>
@@ -623,7 +642,7 @@ HTML_INTERFACE = """
         {% if data_filtro_sabado_formatada %}
             <div class="alert alert-success d-flex justify-between items-center" style="margin-bottom: var(--space-3);">
                 <span>📅 Exibindo Escala do Sábado: {{ data_filtro_sabado_formatada }}</span>
-                {% if pode_editar_horarios() and data_filtro_sabado %}
+                {% if not sabado_auto and pode_editar_horarios() and data_filtro_sabado %}
                     <form action="/horarios/excluir_dia_inteiro/{{ data_filtro_sabado }}" method="POST" class="form-inline">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Apagar a escala do dia {{ data_filtro_sabado_formatada }}?')">🗑️ Limpar Este Dia</button>
@@ -632,7 +651,7 @@ HTML_INTERFACE = """
             </div>
         {% endif %}
 
-        {% if pode_editar_horarios() and data_filtro_sabado %}
+        {% if not sabado_auto and pode_editar_horarios() and data_filtro_sabado %}
             <div class="card" style="margin-bottom: var(--space-4);">
                 <h4 style="margin: 0 0 var(--space-3); font-size: var(--font-size-base);">➕ Adicionar / Encaixar Técnico Nesta Escala</h4>
                 <form action="/horarios/adicionar_item_escala" method="POST" class="d-flex flex-wrap gap-2 items-end" style="width: 100%;">
@@ -689,6 +708,22 @@ HTML_INTERFACE = """
                 <div style="width: 80px;"></div>
             </div>
 
+            {% if sabado_auto %}
+            <table style="width:100%">
+                <thead><tr><th>Técnico</th><th>Entrada</th><th>Almoço</th><th>Saída</th></tr></thead>
+                <tbody>
+                {% for fid, turno in sabado_auto.turnos.items() %}
+                    {% set horas = turnos_5x2[turno] %}
+                    <tr><td><strong>{{ sabado_auto.pessoas[fid|int] }}</strong></td>
+                        <td>{{ horas[0] }}</td>
+                        <td>{{ horas[2] ~ ' – ' ~ horas[3] if horas[2] else '—' }}</td>
+                        <td>{{ horas[1] }}</td></tr>
+                {% else %}
+                    <tr><td colspan="4">Sem técnicos escalados para este sábado.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
             <div class="grid-escala">
                 {% set faixas = ["07:30 - 11:30", "08:00 - 12:00", "09:00 - 13:00", "10:00 - 14:00", "13:00 - 17:00", "14:00 - 18:00"] %}
                 {% for faixa in faixas %}
@@ -766,6 +801,7 @@ HTML_INTERFACE = """
                     </div>
                 </div>
             </div>
+            {% endif %}
         </div>
 
     </div>
@@ -1063,10 +1099,14 @@ HTML_INTERFACE = """
                     <td>{{ a[6] or 'Dia Todo' }}</td>
                     {% if pode_editar_horarios() %}
                     <td class="col-acoes">
+                        {% if a[0] is none %}
+                        <span class="text-muted">Automática da escala</span>
+                        {% else %}
                         <div class="acoes-container">
                             <a href="/horarios/editar_ausencia/{{ a[0] }}" class="btn btn-edit btn-sm">✏️ Editar</a>
                             <form action="/horarios/excluir_ausencia/{{ a[0] }}" method="POST" class="form-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-delete btn-sm" onclick="return confirm('Deseja excluir a ausência de {{ a[1] }} ({{ a[2] }})?')" title="Excluir ausência" aria-label="Excluir ausência">❌</button></form>
                         </div>
+                        {% endif %}
                     </td>
                     {% endif %}
                 </tr>
@@ -1654,6 +1694,15 @@ def ver_horarios():
             """, (hoje_iso,))
         ausencias = cursor.fetchall()
         motivos_ausencias = [r[0] for r in conn.execute('SELECT DISTINCT motivo FROM ausencias ORDER BY motivo')]
+        extras = linhas_folga(conn, ausencia_inicio, ausencia_fim, ausencia_motivo)
+        if extras:
+            for _, nome, motivo, dia, *_ in extras:
+                data_br = date.fromisoformat(dia).strftime("%d/%m/%Y")
+                ausencias.append((None, nome, motivo, data_br, data_br, "", ""))
+            ausencias.sort(key=lambda a: datetime.strptime(a[3], "%d/%m/%Y"), reverse=filtro_ausencias)
+        if MOTIVO_FOLGA not in motivos_ausencias:
+            motivos_ausencias.append(MOTIVO_FOLGA)
+
         ajustes_jornada = conn.execute('''SELECT a.id, f.nome, a.data_inicio, a.data_fim, a.manha_inicio,
             a.manha_fim, a.tarde_inicio, a.tarde_fim, a.motivo FROM ajustes_jornada a
             JOIN funcionarios f ON f.id = a.funcionario_id WHERE a.data_fim >= ?
@@ -1733,8 +1782,12 @@ def ver_horarios():
         cursor.execute(query_escala, params_escala)
         escala_sabados = cursor.fetchall()
 
+        geral_4h = sabado_5x2.modelo(conn, "geral") == "4h"
+        sabado_auto = sabado_5x2.montar(conn, data_filtro_sabado)
         cor_equipe_dia = "Verde"
-        if escala_sabados:
+        if sabado_auto:
+            cor_equipe_dia = sabado_auto["equipe"].capitalize()
+        elif escala_sabados:
             cor_equipe_dia = escala_sabados[0][2]
 
         query_trocas = """
@@ -1811,7 +1864,8 @@ def ver_horarios():
         funcionarios=funcionarios, 
         cargos=cargos, 
         jornadas=jornadas,
-        escala_sabados=escala_sabados,
+        escala_sabados=escala_sabados, geral_4h=geral_4h,
+        sabado_auto=sabado_auto, turnos_5x2=sabado_5x2.TURNOS,
         escala_domingos=escala_domingos,
         data_inicio_domingo=data_inicio_domingo,
         data_fim_domingo=data_fim_domingo,
@@ -2044,6 +2098,40 @@ def novo_funcionario():
         cargos = conn.execute('SELECT id, nome FROM cargos ORDER BY nome').fetchall()
         jornadas = conn.execute("SELECT id, descricao, tipo FROM jornadas WHERE tipo = 'Semana' ORDER BY descricao").fetchall()
     return render_template('editar_funcionario.html', funcionario={}, cargos=cargos, jornadas=jornadas, novo=True)
+
+@horarios_bp.route('/horarios/modelo_sabado', methods=['POST'])
+@login_required
+def modelo_sabado():
+    data = request.form.get("data", "")
+    acao = request.form.get("acao")
+    try:
+        dia = date.fromisoformat(data)
+        if dia.isoformat() != data or dia.weekday() != 5:
+            raise ValueError
+    except ValueError:
+        abort(400)
+    try:
+        with closing(get_db()) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if acao in ("geral_4h", "geral_5x2"):
+                sabado_5x2.definir_modelo(conn, "geral", acao[6:])
+            elif acao == "salvar":
+                turnos = {k[6:]: v for k, v in request.form.items() if k.startswith("turno_")}
+                sabado_5x2.salvar(conn, data, turnos)
+            elif acao == "restaurar":
+                conn.execute("UPDATE modelo_sabado SET turnos='{}' WHERE chave=?", (data,))
+            elif acao in ("4h", "5x2"):
+                sabado_5x2.definir_modelo(conn, data, acao)
+                if acao == "5x2" and not sabado_5x2.montar(conn, data):
+                    raise ValueError("Confira o período em /escala e se o 5x2 está ativo.")
+            else:
+                abort(400)
+        registrar_acao_admin("modelo_sabado", {"data": data, "acao": acao})
+        flash("Escala de sábado atualizada.")
+    except ValueError as erro:
+        flash(str(erro))
+    return redirect(url_for("horarios.ver_horarios", data_filtro_sabado=data, _anchor="secao-escala-sabado"))
+
 
 @horarios_bp.route('/horarios/gerar_sugestao_sabado', methods=['POST'])
 @login_required
@@ -2526,6 +2614,7 @@ def gerar_planilha_ausencias(conn, ausencia_inicio=None, ausencia_fim=None, ause
         """, (hoje_iso,))
 
     registros = cursor.fetchall()
+    registros.extend(linhas_folga(conn, ausencia_inicio, ausencia_fim, ausencia_motivo))
 
     if filtro_ausencias:
         recorte_inicio = ausencia_inicio or '0001-01-01'
@@ -2544,7 +2633,7 @@ def gerar_planilha_ausencias(conn, ausencia_inicio=None, ausencia_fim=None, ause
         h_in = (reg[5] or '').strip()
         h_out = (reg[6] or '').strip()
 
-        start_str = max(dt_in_str, recorte_inicio)
+        start_str = dt_in_str if a_id is None else max(dt_in_str, recorte_inicio)
         end_str = min(dt_fim_str, recorte_fim)
         if start_str > end_str:
             continue

@@ -543,7 +543,7 @@ class SegurancaTest(unittest.TestCase):
             ])
         primeira = self.client.get('/horarios')
         self.assertEqual(primeira.text.count('class="evento-card '), 3)
-        self.assertIn('pagina-equipe-verde', primeira.text)
+        self.assertRegex(primeira.text, r'pagina-equipe-(verde|amarela|nenhuma)')
         self.assertNotIn('Evento fora do mes', primeira.text)
         segunda = self.client.get('/horarios?pagina_eventos=2')
         self.assertIn('Evento pagina 2', segunda.text)
@@ -2051,6 +2051,80 @@ O cliente loja-critica esta a mais de 1 dia sem bkp - status ERRO 2026-10-09 10:
         self.assertIn('Troca de horário teste'.encode(), pagina.data)
         with closing(self.bancos.get_db_connection()) as conn:
             self.assertEqual(conn.execute('SELECT jornada_id FROM funcionarios WHERE id = ?', (a,)).fetchone()[0], jornada_a)
+
+    def test_sabado_5x2_ajustes_cobertura_e_retorno(self):
+        import escala_trabalho
+        import escalas
+        import sabado_5x2
+        estado = escala_trabalho.estado_padrao()
+        nomes = [f"Teste cinco dois {i}" for i in range(5)]
+        estado["equipes"]["amarela"]["membros"] = nomes
+        data = "2027-01-02"
+        url = "/horarios?data_filtro_sabado=" + data
+
+        def enviar(acao, **campos):
+            return self.client.post("/horarios/modelo_sabado", data=dict(
+                csrf_token=self.token, data=data, acao=acao, **campos))
+
+        with patch.object(escala_trabalho, "ler_estado", return_value=estado), closing(self.horarios.get_db()) as conn:
+            ids = [conn.execute("INSERT INTO funcionarios(nome) VALUES (?)", (n,)).lastrowid for n in nomes]
+            conn.commit()
+            try:
+                pagina = self.client.get(url).text
+                self.assertIn("Ajustar jornadas e almoços", pagina)
+                self.assertIn("17:30", pagina)
+                cinco = sabado_5x2.montar(conn, data)["turnos"]
+                self.assertEqual(list(cinco.values()), ["cedo_11", "11", "12", "12", "13"])
+                self.assertEqual(cinco[str(ids[0])], "cedo_11")
+                self.assertEqual(sabado_5x2.intervalos({"turnos": cinco}, ids[0]),
+                                 [("07:30", "11:00"), ("13:00", "17:30")])
+                conn.execute("INSERT INTO ausencias(funcionario_id,motivo,data_inicio,data_fim) VALUES (?,?,?,?)",
+                             (ids[0], "Férias", data, data))
+                quatro = sabado_5x2.montar(conn, data)["turnos"]
+                self.assertNotIn(str(ids[0]), quatro)
+                self.assertEqual(list(quatro.values()), ["cedo_11", "12", "12", "13"])
+                conn.rollback()
+                self.assertIn("Time Amarela", pagina)
+                self.assertIn("pagina-equipe-amarela", pagina)
+                estado["sabados"][data] = "verde"
+                self.assertIn("pagina-equipe-verde", self.client.get(url).text)
+                del estado["sabados"][data]
+                self.assertNotIn("Montar Escala do Sábado", pagina)
+                self.assertEqual(self.client.post("/horarios/modelo_sabado").status_code, 400)
+                campos = {f"turno_{fid}": "11" for fid in ids}
+                self.assertIn("exatamente uma pessoa", self.client.get(enviar("salvar", **campos).location).text)
+                campos[f"turno_{ids[1]}"] = "cedo_12"
+                campos[f"turno_{ids[0]}"] = "13"
+                self.assertEqual(enviar("salvar", **campos).status_code, 302)
+                cobertura = {r[0]: r[3] for r in escalas.intervalos_cobertura(conn, data)}
+                self.assertEqual(cobertura[ids[1]], [("07:30", "12:00"), ("14:00", "17:30")])
+                self.assertEqual(cobertura[ids[0]], [("08:00", "13:00"), ("15:00", "18:00")])
+                escalas.aplicar_troca(conn, data, ids[0], ids[1], "Trocar manhã", self.user_id)
+                conn.commit()
+                self.assertEqual(sabado_5x2.montar(conn, data)["turnos"][str(ids[0])], "cedo_12")
+                enviar("4h")
+                self.assertIn("Montar Escala do Sábado", self.client.get(url).text)
+                conn.execute("""INSERT INTO escala_sabado(data_sabado,cor_equipe,funcionario_id,horario)
+                    VALUES (?, 'Verde', ?, '09:00 - 13:00')""", (data, ids[0]))
+                conn.commit()
+                enviar("5x2")
+                self.assertTrue(sabado_5x2.montar(conn, data)["ajustado"])
+                enviar("geral_4h")
+                self.assertIsNone(sabado_5x2.montar(conn, data))
+                self.assertEqual(conn.execute("SELECT horario FROM escala_sabado WHERE data_sabado=?", (data,)).fetchone()[0], "09:00 - 13:00")
+                enviar("geral_5x2")
+                self.assertTrue(sabado_5x2.montar(conn, data)["ajustado"])
+                enviar("restaurar")
+                self.assertFalse(sabado_5x2.montar(conn, data)["ajustado"])
+                estado["sabados"][data] = "nenhuma"
+                self.assertFalse(sabado_5x2.montar(conn, data)["turnos"])
+            finally:
+                conn.execute("DELETE FROM trocas_sabado WHERE data_sabado=? AND funcionario_substituido_id=?", (data, ids[0]))
+                conn.execute("DELETE FROM modelo_sabado WHERE chave IN (?, 'geral')", (data,))
+                conn.execute("DELETE FROM escala_sabado WHERE data_sabado=? AND funcionario_id=?", (data, ids[0]))
+                conn.executemany("DELETE FROM funcionarios WHERE id=?", [(fid,) for fid in ids])
+                conn.commit()
+
 
     def test_nenhum_nao_entra_na_geracao_de_sabado(self):
         with closing(self.bancos.get_db_connection()) as conn, conn:
