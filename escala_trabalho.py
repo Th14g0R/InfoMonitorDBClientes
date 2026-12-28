@@ -15,6 +15,8 @@ import json
 import os
 import re
 import sqlite3
+import logging
+import unicodedata
 import sys
 import urllib.error
 import urllib.request
@@ -77,6 +79,88 @@ def ler_estado(caminho=None):
     with closing(conectar(caminho)) as conn:
         linha = conn.execute('SELECT dados FROM escala_estado WHERE id = 1').fetchone()
     return json.loads(linha['dados']) if linha else estado_padrao()
+
+
+def folgas_semana(estado, referencia):
+    """Mesmo rodízio de baseFolgas em static/escala.js, incluindo ajustes manuais."""
+    segunda = referencia - timedelta(days=referencia.weekday())
+    sabado = segunda + timedelta(days=5)
+    rodada = rodada_sabado(estado, sabado)
+    if not rodada:
+        return {}
+    semana, equipes, equipe = rodada
+    pular = int(bool(estado.get("semanaInicialSemFolga")))
+    dias = [[] for _ in range(5)]
+    if equipe != "nenhuma" and semana >= pular:
+        giro = sum(equipes[i % 2] == equipe for i in range(pular, semana))
+        for indice, nome in enumerate(estado["equipes"][equipe]["membros"]):
+            dias[(indice + giro) % 5].append(nome)
+    ajustes = estado.get("folgas", {})
+    resultado = {}
+    for indice, nomes in enumerate(dias):
+        dia = (segunda + timedelta(days=indice)).isoformat()
+        resultado[dia] = ajustes.get(dia, nomes)
+    return resultado
+
+
+def rodada_sabado(estado, sabado):
+    inicio = date.fromisoformat(estado["inicio"])
+    primeiro = inicio + timedelta(days=(5 - inicio.weekday()) % 7)
+    semana = (sabado - primeiro).days // 7
+    if not 0 <= semana < estado["semanas"]:
+        return None
+    inicial = estado["equipeInicio"]
+    outra = "verde" if inicial == "amarela" else "amarela"
+    equipes = (inicial, outra)
+    equipe = estado.get("sabados", {}).get(sabado.isoformat(), equipes[semana % 2])
+    return semana, equipes, equipe
+
+
+def resolvedor_funcionarios(conn):
+    def chave(nome):
+        return " ".join(unicodedata.normalize("NFC", nome).casefold().split())
+
+    nomes = {}
+    primeiros = {}
+    for fid, nome in conn.execute("SELECT id, nome FROM funcionarios WHERE ativo = 1"):
+        completo = chave(nome)
+        if completo:
+            nomes.setdefault(completo, []).append((fid, nome))
+            primeiros.setdefault(completo.split()[0], []).append((fid, nome))
+
+    def resolver(nome):
+        busca = chave(nome)
+        candidatos = nomes.get(busca, primeiros.get(busca, []))
+        return candidatos[0] if len(candidatos) == 1 else None
+
+    return resolver
+
+
+def folgas_automaticas(conn, referencia):
+    """Resolve nomes únicos e preserva os lançamentos manuais da semana."""
+    try:
+        dias = folgas_semana(ler_estado(), referencia)
+    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError):
+        logging.exception("Erro ao consultar folgas da escala")
+        return []
+    if not dias:
+        return []
+
+    resolver = resolvedor_funcionarios(conn)
+    manuais = conn.execute("""
+        SELECT funcionario_id, data_inicio, data_fim FROM ausencias
+        WHERE data_fim >= ? AND data_inicio <= ?
+    """, (min(dias), max(dias))).fetchall()
+    folgas = {}
+    for dia, lista in dias.items():
+        for nome in lista:
+            pessoa = resolver(nome)
+            if not pessoa:
+                continue
+            fid, completo = pessoa
+            if not any(f == fid and inicio <= dia <= fim for f, inicio, fim in manuais):
+                folgas[fid, dia] = (fid, completo, dia)
+    return list(folgas.values())
 
 
 def validar_estado(o):

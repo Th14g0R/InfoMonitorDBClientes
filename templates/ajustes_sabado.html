@@ -1,0 +1,47 @@
+{% if pode_editar_horarios() and data_filtro_sabado_formatada %}
+<form method="post" action="/horarios/modelo_sabado" class="d-flex flex-wrap items-center gap-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="data" value="{{ data_filtro_sabado }}">
+    {% if geral_4h %}
+        <strong>Modo geral de 4h ativo</strong>
+        <button class="btn btn-primary" name="acao" value="geral_5x2">Reativar 5x2 e ajustes salvos</button>
+    {% else %}
+        <button class="btn btn-secondary" name="acao" value="{{ '4h' if sabado_auto else '5x2' }}">
+            {{ 'Usar 4h neste sábado' if sabado_auto else 'Usar 5x2 neste sábado' }}
+        </button>
+        <button class="btn btn-secondary" name="acao" value="geral_4h"
+                onclick="return confirm('Voltar ao modelo de 4h em todos os sábados? Os ajustes 5x2 serão preservados.')">Voltar a 4h em todos os sábados</button>
+    {% endif %}
+</form>
+{% endif %}
+{% if sabado_auto %}
+    <p>Equipe definida em <a href="/escala">Escala</a> · {{ 'Horários ajustados' if sabado_auto.ajustado else 'Rodízio automático' }}</p>
+    {% if sabado_auto.revisar %}<p role="alert">A equipe mudou. Revise a nova distribuição de horários.</p>{% endif %}
+    {% if sabado_auto.pendentes %}<p role="alert">Confira os nomes repetidos, inativos, sem cadastro único ou com sábado marcado como “Nenhum”: {{ sabado_auto.pendentes|join(', ') }}.</p>{% endif %}
+    {% if sabado_auto.ausentes %}<p>Ausentes no dia: {{ sabado_auto.ausentes|join(', ') }}.</p>{% endif %}
+    {% if pode_editar_horarios() and sabado_auto.turnos %}
+    <details class="card" style="margin:12px 0">
+        <summary style="cursor:pointer"><strong>Ajustar jornadas e almoços</strong></summary>
+        <form method="post" action="/horarios/modelo_sabado">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="data" value="{{ data_filtro_sabado }}">
+            <p>Escolha uma pessoa para trabalhar das 07:30 às 17:30 e as demais das 08:00 às 18:00. Defina o almoço de cada uma.</p>
+            <div class="form-grid">
+            {% for fid, turno in sabado_auto.turnos.items() %}
+                <label>{{ sabado_auto.pessoas[fid|int] }}
+                    <select class="form-control" name="turno_{{ fid }}">
+                    {% for codigo, horas in turnos_5x2.items() %}
+                        <option value="{{ codigo }}" {% if codigo == turno %}selected{% endif %}>
+                            {{ horas[0] }} – {{ horas[1] }} · Almoço {{ horas[2] }} – {{ horas[3] }}
+                        </option>
+                    {% endfor %}
+                    </select>
+                </label>
+            {% endfor %}
+            </div>
+            <button class="btn btn-primary" name="acao" value="salvar">Salvar horários deste sábado</button>
+            <button class="btn btn-secondary" name="acao" value="restaurar">Restaurar rodízio automático</button>
+        </form>
+    </details>
+    {% endif %}
+{% endif %}

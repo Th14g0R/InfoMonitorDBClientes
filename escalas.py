@@ -166,7 +166,21 @@ def aplicar_troca(conn, data, titular, substituto, motivo, autor):
         raise ValueError('Selecione dois funcionários ativos.')
     if dia.weekday() == 6:
         raise ValueError('Não há jornada cadastrada para domingo.')
-    if dia.weekday() == 5:
+    automatico = None
+    if dia.weekday() == 5 and conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='modelo_sabado'").fetchone():
+        import sabado_5x2
+        automatico = sabado_5x2.montar(conn, data)
+    if automatico:
+        turnos = automatico["turnos"]
+        a, b = str(titular), str(substituto)
+        if a not in turnos or b not in turnos:
+            raise ValueError("Selecione duas pessoas da equipe escalada neste sábado.")
+        anteriores = {fid: " / ".join(f"{ini} - {fim}" for ini, fim in sabado_5x2.intervalos(automatico, fid))
+                      for fid in (titular, substituto)}
+        turnos[a], turnos[b] = turnos[b], turnos[a]
+        sabado_5x2.salvar(conn, data, turnos)
+    elif dia.weekday() == 5:
         turnos = {pessoa: [row[0] for row in conn.execute(
             'SELECT horario FROM escala_sabado WHERE data_sabado = ? AND funcionario_id = ? ORDER BY horario',
             (data, pessoa))] for pessoa in (titular, substituto)}
@@ -373,6 +387,22 @@ def intervalos_cobertura(conn, data):
             CASE WHEN s.id IS NOT NULL THEN s.cargo_id ELSE f.cargo_id END IS NULL)''',
         (data, dia.weekday())).fetchall()
     tabelas = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    sabado = None
+    if dia.weekday() == 5 and "modelo_sabado" in tabelas:
+        import sabado_5x2
+        sabado = sabado_5x2.montar(conn, data)
+        if sabado:
+            pessoas = conn.execute("SELECT id, nome, foto_url FROM funcionarios WHERE ativo=1").fetchall()
+            pessoas = [p for p in pessoas if str(p[0]) in sabado["turnos"]]
+
+    def intervalos_sabado(pessoa):
+        if sabado:
+            return sabado_5x2.intervalos(sabado, pessoa)
+        turnos = conn.execute(
+            'SELECT horario FROM escala_sabado WHERE funcionario_id = ? AND data_sabado = ?', (pessoa, data))
+        return [m.groups() for (horario,) in turnos
+                if (m := re.fullmatch(r'(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})', horario or ''))]
+
     feriado_evento = None
     if 'eventos' in tabelas:
         colunas_ev = {r[1] for r in conn.execute('PRAGMA table_info(eventos)').fetchall()}
@@ -408,12 +438,7 @@ def intervalos_cobertura(conn, data):
                 if ev_inicio and ev_fim:
                     intervalos = [(ev_inicio, ev_fim)]
                 elif dia.weekday() == 5:
-                    intervalos = []
-                    for (horario,) in conn.execute(
-                            'SELECT horario FROM escala_sabado WHERE funcionario_id = ? AND data_sabado = ?', (pessoa, data)):
-                        partes = re.fullmatch(r'(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})', horario or '')
-                        if partes:
-                            intervalos.append(partes.groups())
+                    intervalos = intervalos_sabado(pessoa)
                 elif dia.weekday() == 6:
                     intervalos = []
                 else:
@@ -431,12 +456,7 @@ def intervalos_cobertura(conn, data):
         if dia.weekday() == 6:
             intervalos = []
         elif dia.weekday() == 5:
-            intervalos = []
-            for (horario,) in conn.execute(
-                    'SELECT horario FROM escala_sabado WHERE funcionario_id = ? AND data_sabado = ?', (pessoa, data)):
-                partes = re.fullmatch(r'(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})', horario or '')
-                if partes:
-                    intervalos.append(partes.groups())
+            intervalos = intervalos_sabado(pessoa)
         else:
             try:
                 horarios = jornada_no_dia(conn, pessoa, data)
