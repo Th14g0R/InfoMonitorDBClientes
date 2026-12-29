@@ -383,3 +383,16 @@ a.btn.menu-conta svg.icone-perfil {
 @media print {
   .barra-site { display: none !important; }
 }
+
+/* Item do menu que o usuário não tem permissão para abrir */
+.menu-painel button.sem-permissao, .menu-painel button.sem-permissao:hover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  background: transparent; color: #a3adba; cursor: not-allowed;
+}
+[data-theme="dark"] .menu-painel button.sem-permissao, [data-theme="dark"] .menu-painel button.sem-permissao:hover {
+  background: transparent; color: #5b6a82;
+}
+.sem-permissao span + span { font-size: .75em; opacity: .7; }

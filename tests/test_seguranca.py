@@ -667,9 +667,12 @@ class SegurancaTest(unittest.TestCase):
             with self._dados_simulados():
                 gerenciar = _submenu(_menu_unico(self, cliente.get('/todos').text), 'Gerenciar')
             self.assertIsNotNone(gerenciar)
-            avisos = ' '.join(no.attrs.get('onclick', '') for no in gerenciar.descendentes())
-            self.assertIn("avisarSemPermissao('Gestão de Bancos')", avisos)
-            self.assertIn("avisarSemPermissao('Importação de Lojas')", avisos)
+            botoes = [no for no in gerenciar.descendentes() if no.tag == 'button']
+            self.assertEqual(len(botoes), 6)
+            for botao in botoes:
+                self.assertIn('disabled', botao.attrs)
+                self.assertNotIn('onclick', botao.attrs)
+                self.assertIn('(sem permissão)', botao.attrs['aria-label'])
             self.assertFalse(any(urlsplit(a.attrs.get('href', '')).path.startswith('/admin')
                                  for a in _links(gerenciar)))
         finally:
@@ -908,8 +911,8 @@ class SegurancaTest(unittest.TestCase):
                 session.update(logged_in=True, user_id=usuario_id, eh_master=False)
             resposta = self.client.get('/horarios')
             self.assertEqual(resposta.status_code, 200)
-            self.assertIn("avisarSemPermissao('Gestão de Bancos')", resposta.text)
-            self.assertIn("avisarSemPermissao('Gestão de Horários')", resposta.text)
+            self.assertIn('aria-label="Gestão de bancos (sem permissão)"', resposta.text)
+            self.assertIn('aria-label="Gestão de horários (sem permissão)"', resposta.text)
         finally:
             with closing(self.horarios.get_db()) as conn, conn:
                 conn.execute('DELETE FROM usuarios WHERE id = ?', (usuario_id,))

@@ -126,6 +126,7 @@ body{margin:0}
 <small id="external" hidden>Informe um IPv4 ou nome DNS acessível pelo servidor InfoMonitor. Prefira uma VPN para redes de clientes.</small>
 <label for="db">Alias ou caminho do .FDB</label><input id="db" list="aliases" placeholder="Ex. LOJA_HML" maxlength="512" required><datalist id="aliases"></datalist>
 <small id="dbHint" role="status"></small>
+<label for="company">Empresa</label><input id="company" placeholder="Nome para identificar no histórico" maxlength="120">
 <div class="row"><div><label for="user">Usuário</label><input id="user" value="SYSDBA" autocomplete="off" required></div>
 <div><label for="charset">Charset</label><select id="charset"><option>WIN1252</option><option>UTF8</option></select></div></div>
 <label for="password">Senha do Firebird</label><input id="password" type="password" autocomplete="new-password" required>
@@ -158,7 +159,7 @@ body{margin:0}
 <p>CCT_PERCREDIBS e CCT_PERCREDCBS recebem percentuais de 0 a 100. CCT_REDUCAO é preservado e fica NULL nas inclusões. Códigos fora da referência permanecem intactos.</p>
 <p>O código em azul abre a comparação campo a campo. Se a referência ou o banco mudar, compare novamente antes de gravar.</p></details>
 <section class="card history"><h2>Histórico de atualizações</h2><small>Quem atualizou a base local ou gravou em um banco. Últimos 50 registros.</small>
-<div class="table"><table><thead><tr><th>Data e hora</th><th>Usuário</th><th>Atualização</th><th>Destino</th></tr></thead><tbody id="history"></tbody></table></div></section>
+<div class="table"><table><thead><tr><th>Data e hora</th><th>Usuário</th><th>Empresa</th><th>Atualização</th><th>Destino</th></tr></thead><tbody id="history"></tbody></table></div></section>
 </div></div></main>
 <dialog id="confirm"><h2 id="titleReview">Confirmar atualização</h2><p id="summary"></p><p id="list" class="code" style="white-space:normal"></p>
 <p>As alterações selecionadas serão processadas em uma transação. Confira o destino e o backup antes de continuar.</p>
@@ -219,7 +220,7 @@ for(const n of Object.keys(servers))$('server').add(new Option(n,n));
 $('server').add(new Option('Cliente externo · IP ou CNAME','__manual__'));
 function config(){return {servidor:$('server').value,ip:$('host').value.trim(),
   porta:Number($('port').value||defaultPort),
-  banco:$('db').value.trim(),usuario:$('user').value.trim(),senha:$('password').value,
+  banco:$('db').value.trim(),empresa:$('company').value.trim(),usuario:$('user').value.trim(),senha:$('password').value,
   charset:$('charset').value,fonte:$('source').value,dia:$('day').value}}
 function clearResults(){
   // Sem comparação ativa, a tabela mostra a base salva no servidor.
@@ -267,14 +268,20 @@ async function loadLocal(){
   if(data.historico)renderHistory(data.historico);
   if(!comparing){rows=localRows;render()}
 }
+// Formato de conexão do Firebird: servidor/porta:banco.
+function address(destino,banco){
+  // Nomes DNS trazem o IP resolvido entre parênteses, que fica no fim.
+  const m=/^(.+?):(\d+)(.*)$/.exec(destino||'');
+  return m?m[1]+'/'+m[2]+':'+(banco||'')+m[3]:banco||'';
+}
 function renderHistory(list){
   $('history').innerHTML=list.map(h=>{
     const write=h.acao==='aplicar',n=h.codigos.length;
-    return '<tr><td>'+esc(when(h.instante))+'</td><td><b>'+esc(h.nome)+'</b><br>'+esc(h.email)+'</td><td>'+
+    return '<tr><td>'+esc(when(h.instante))+'</td><td><b>'+esc(h.nome)+'</b><br>'+esc(h.email)+'</td><td>'+esc(h.empresa||'—')+'</td><td>'+
       (write?'Gravação no Firebird · '+n+(n===1?' código':' códigos')+(h.situacao==='concluída'?'':' <span class="pill bloqueado">'+esc(h.situacao)+'</span>')+
         '<details><summary>Ver códigos</summary>'+esc(h.codigos.join(', '))+'</details>':'Base local · '+(h.fonte==='rfb'?'Receita Federal':'SVRS'))+
-      '</td><td>'+(write?esc([h.destino,h.banco].filter(Boolean).join(' / ')):'Servidor InfoMonitor')+'</td></tr>';
-  }).join('')||'<tr><td colspan="4" class="empty">Nenhuma atualização registrada.</td></tr>';
+      '</td><td>'+(write?esc(address(h.destino,h.banco)):'Servidor InfoMonitor')+'</td></tr>';
+  }).join('')||'<tr><td colspan="5" class="empty">Nenhuma atualização registrada.</td></tr>';
 }
 function details(r){
   return '<tr><td colspan="9" class="details">'+(r.erro?'<b>'+esc(r.erro)+'</b>':'')+
@@ -315,11 +322,19 @@ $('rows').onchange=e=>{const k=e.target.dataset.check;if(k){e.target.checked?sel
 $('search').oninput=render;
 $('all').onchange=()=>{shown.filter(usable).forEach(r=>$('all').checked?selected.add(r.codigo):selected.delete(r.codigo));render()};
 $('config').oninput=e=>{
-  if(!busy){
+  // A empresa só identifica o registro. Não altera a comparação.
+  if(!busy&&e.target.id!=='company'){
     clearResults();notice('');
   }
 };
-$('server').onchange=()=>{$('db').value='';server();if(!demo)$('password').value='';};
+let suggested='';
+$('db').onchange=()=>{
+  // Preenche com o nome cadastrado, sem trocar o que a pessoa digitou.
+  const known=(aliasCache.get($('server').value)||[]).find(a=>a.alias===$('db').value.trim());
+  const name=known?known.nome||known.alias:'';
+  if([suggested,''].includes($('company').value.trim())){$('company').value=name;suggested=name}
+};
+$('server').onchange=()=>{$('db').value=$('company').value=suggested='';server();if(!demo)$('password').value='';};
 $('day').onchange=$('source').onchange=loadLocal;
 $('port').onblur=()=>{if(!$('port').value)$('port').value=servers[$('server').value]?.portas[0]||defaultPort};
 $('db').onclick=()=>{if($('aliases').options.length)try{$('db').showPicker()}catch{}};
@@ -345,7 +360,7 @@ function demoLocal(){
   const agora=Date.now()/1000,autor={nome:'Usuário de exemplo',email:'usuario@example.com'};
   return {linhas:sample.filter(r=>r.depois).map(r=>({...r,tipo:'local',antes:null,erro:''})),autor,
     local:{verificado:agora-7200,total:8,vigentes:7,historicos:['220001'],futuros:[],falha:''},
-    historico:[{...autor,instante:agora-3600,acao:'aplicar',situacao:'concluída',codigos:['200003','200057'],destino:'192.0.2.15:3050',banco:'LOJA_HML'},
+    historico:[{...autor,instante:agora-3600,acao:'aplicar',situacao:'concluída',codigos:['200003','200057'],destino:'192.0.2.15:3050',banco:'LOJA_HML',empresa:'Loja de homologação'},
       {...autor,instante:agora-7200,acao:'sincronizar',situacao:'concluída',fonte:'svrs',codigos:[]}]};
 }
 async function run(acao){
@@ -394,7 +409,7 @@ $('sync').onclick=()=>run('sincronizar');
 $('test').onclick=()=>run('testar');
 $('review').onclick=()=>{
   const c=config(), novos=rows.filter(r=>selected.has(r.codigo)&&r.tipo==='novo').length;
-  $('summary').textContent=(target||c.ip+':'+c.porta)+' / '+c.banco+' · '+novos+' novos e '+(selected.size-novos)+' alterados. Fonte '+$('source').selectedOptions[0].text+' em '+c.dia.split('-').reverse().join('/')+'.';
+  $('summary').textContent=(c.empresa?c.empresa+' · ':'')+address(target||c.ip+':'+c.porta,c.banco)+' · '+novos+' novos e '+(selected.size-novos)+' alterados. Fonte '+$('source').selectedOptions[0].text+' em '+c.dia.split('-').reverse().join('/')+'.';
   $('list').textContent=[...selected].join(', ');$('repeatLabel').textContent='Digite '+c.banco+' para confirmar';
   $('repeat').value='';$('apply').disabled=true;$('confirm').showModal();
 };
@@ -409,7 +424,7 @@ if(demo){
   selected.add('200003');selected.add('200057');
 }
 server();
-if(demo)$('db').value='LOJA_HML';
+if(demo){$('db').value='LOJA_HML';$('company').value=suggested='Loja de homologação'}
 render();
 loadLocal();
 </script></body></html>

@@ -247,13 +247,20 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
 
     def test_rtc_historico_identifica_usuario(self):
         import rtc_firebird as fb
+        import rtc_historico
         cliente = self._cliente_logado(self.master_id, True)
         with closing(self.bancos.get_db_connection()) as conn, conn:
             conn.execute('DROP TABLE IF EXISTS rtc_atualizacoes')
+            # Tabela da versão anterior, sem empresa e com um registro.
+            conn.execute(rtc_historico.SCHEMA.replace(', empresa TEXT', ''))
+            conn.execute("INSERT INTO rtc_atualizacoes (instante,usuario_id,nome,email,acao,situacao,codigos) "
+                         "VALUES (1,1,'Antigo','antigo@example.invalid','aplicar','concluída','[]')")
         base = dict(fonte='svrs', dia='2026-12-29')
-        gravar = dict(base, acao='aplicar', banco='LOJA', codigos=['200001'], senha='segredo-fb')
+        gravar = dict(base, acao='aplicar', banco='LOJA', codigos=['200001'], senha='segredo-fb',
+                      empresa='  Mercado Alfa ')
         r = self._rtc_post(cliente, acao='listar', **base).get_json()
-        self.assertEqual((r['linhas'], r['local'], r['historico']), ([], None, []))
+        self.assertEqual((r['linhas'], r['local']), ([], None))
+        self.assertEqual([(h['nome'], h['empresa']) for h in r['historico']], [('Antigo', None)])
         with patch.object(fb,'executar') as executar:
             executar.return_value = {'verificado': 123.5}
             self._rtc_post(cliente, acao='sincronizar', **base)
@@ -267,6 +274,8 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
             executar.return_value = {'linhas': [], 'local': {'verificado': 123.5}}
             r = self._rtc_post(cliente, acao='listar', **base).get_json()
         self.assertEqual(r['autor']['email'], 'master-val@example.invalid')
+        self.assertEqual(r['historico'].pop()['nome'], 'Antigo')
+        self.assertEqual([h['empresa'] for h in r['historico']], ['Mercado Alfa', 'Mercado Alfa', None])
         self.assertEqual([(h['acao'],h['situacao'],h['destino']) for h in r['historico']],
                          [('aplicar','não confirmada',None), ('aplicar','concluída','192.0.2.9:3050'),
                           ('sincronizar','concluída',None)])

@@ -1,3 +1,4 @@
+{% macro sem_permissao(rotulo) %}<button type="button" class="sem-permissao" disabled title="Sem permissão. Fale com o administrador Master." aria-label="{{ rotulo }} (sem permissão)"><span>{{ rotulo }}</span><span aria-hidden="true">🔒</span></button>{% endmacro %}
 <nav class="navegacao-servidores" aria-label="Navegação dos servidores">
     <label class="seletor-servidor" for="servidor-navegacao" title="Bancos">
         <select id="servidor-navegacao" aria-label="Bancos" title="Bancos">
@@ -44,24 +45,26 @@
             {% if tem_permissao('perm_gestao_bancos') %}
                 <a href="/admin{% if servidor_atual %}?servidor={{ servidor_atual|urlencode }}{% endif %}">Gestão de bancos</a>
             {% else %}
-                <button type="button" onclick="return avisarSemPermissao('Gestão de Bancos')">Gestão de bancos</button>
+                {{ sem_permissao('Gestão de bancos') }}
             {% endif %}
             {% if tem_permissao('perm_rtc_firebird') %}
                 <a href="/admin/rtc/firebird"{% if request.path == '/admin/rtc/firebird' %} aria-current="page"{% endif %}>RTC · Atualizar Firebird</a>
+            {% else %}
+                {{ sem_permissao('RTC · Atualizar Firebird') }}
             {% endif %}
             {% if tem_permissao('perm_horarios') %}
                 <a href="/horarios#secao-cargos-jornadas">Gestão de horários</a>
             {% else %}
-                <button type="button" onclick="return avisarSemPermissao('Gestão de Horários')">Gestão de horários</button>
+                {{ sem_permissao('Gestão de horários') }}
             {% endif %}
             {% if tem_permissao('perm_servidores') %}
                 <a href="/admin/importar-lojas">Importar lojas</a>
                 <a href="/admin/atualizar-lojas-info">Atualizar CodInfo / Situação</a>
                 <button type="button" onclick="marcarSemCnpjIgnorados()">Ignorar lojas sem CNPJ</button>
             {% else %}
-                <button type="button" onclick="return avisarSemPermissao('Importação de Lojas')">Importar lojas</button>
-                <button type="button" onclick="return avisarSemPermissao('Atualização de Lojas')">Atualizar CodInfo / Situação</button>
-                <button type="button" onclick="return avisarSemPermissao('Editar Lojas')">Ignorar lojas sem CNPJ</button>
+                {{ sem_permissao('Importar lojas') }}
+                {{ sem_permissao('Atualizar CodInfo / Situação') }}
+                {{ sem_permissao('Ignorar lojas sem CNPJ') }}
             {% endif %}
         </div>
     </details>
@@ -84,10 +87,12 @@
                 {% if tem_permissao('perm_gestao_bancos') %}
                     <a href="/admin?perfil=1">Meu perfil</a>
                 {% else %}
-                    <button type="button" onclick="return avisarSemPermissao('Gestão de Bancos')">Meu perfil</button>
+                    {{ sem_permissao('Meu perfil') }}
                 {% endif %}
                 {% if tem_permissao('perm_integracoes') %}
                     <a href="/admin/integracoes">Integrações</a>
+                {% else %}
+                    {{ sem_permissao('Integrações') }}
                 {% endif %}
                 <hr>
                 <form action="/admin/logout" method="POST">
