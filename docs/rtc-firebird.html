@@ -53,6 +53,11 @@ th{background:#f3f6f8;color:#4f6575;font-size:12px;position:sticky;top:0;z-index
 td,th{padding:13px 10px;border-bottom:1px solid #e6edf0}
 td:first-child,th:first-child{padding-left:20px;width:36px}
 td:last-child,th:last-child{padding-right:20px}
+th button{border:0;background:none;padding:4px 0;font-weight:700;white-space:nowrap}
+th button:hover{color:var(--green);text-decoration:underline}
+th button::after{content:'↕';margin-left:5px;opacity:.4}
+th[aria-sort=ascending] button::after{content:'▲';opacity:1}
+th[aria-sort=descending] button::after{content:'▼';opacity:1}
 td.desc{min-width:170px;max-width:340px;overflow-wrap:anywhere}
 td.num,th.num{text-align:right;white-space:nowrap}
 code,.code{font:600 13px/1.4 Consolas,monospace}
@@ -116,7 +121,7 @@ details{margin:16px 0;color:var(--muted);font-size:13px}details p{margin:8px 0}
 <section style="padding-bottom:0"><div class="heading" style="padding:0;flex-wrap:wrap;gap:7px"><h2>Resultado da comparação</h2><small id="stamp"></small></div>
 <div class="stats" id="stats"></div></section>
 <div class="toolbar"><input type="search" placeholder="Buscar código ou descrição" aria-label="Buscar código ou descrição" id="search"><label><input id="all" type="checkbox"> Selecionar elegíveis visíveis</label></div>
-<div class="table"><table><thead><tr><th></th><th>cClassTrib</th><th>Descrição</th><th>CST</th><th class="num">Red. IBS</th><th class="num">Red. CBS</th><th>Situação</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="table"><table><thead><tr><th></th><th aria-sort="none"><button type="button" data-sort="codigo">cClassTrib</button></th><th aria-sort="none"><button type="button" data-sort="descricao">Descrição</button></th><th aria-sort="none"><button type="button" data-sort="cst">CST</button></th><th class="num" aria-sort="none"><button type="button" data-sort="ibs">Red. IBS</button></th><th class="num" aria-sort="none"><button type="button" data-sort="cbs">Red. CBS</button></th><th aria-sort="none"><button type="button" data-sort="situacao">Situação</button></th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="foot"><div><b id="selection">Nenhuma alteração selecionada</b><br><small>Nenhum registro será excluído.</small></div><button class="btn main" id="review" disabled>Revisar atualização →</button></div>
 </div>
 <details><summary>Como os seis campos do Firebird são tratados</summary>
@@ -140,7 +145,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=(v,i)=>v==null?'NULL':i===0?String(v).padStart(3,'0'):i===1?esc(v):Number(v).toLocaleString('pt-BR')+(i>=3?'%':'');
 const usable=r=>['novo','alterado'].includes(r.tipo);
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let rows=[],shown=[],selected=new Set(),filter='todos',expanded='',proof={},target='',busy=false;
+let rows=[],shown=[],selected=new Set(),filter='todos',expanded='',proof={},target='',busy=false,order={by:'codigo',dir:1};
 function notice(msg,ok=false){$('notice').textContent=msg;$('notice').className=ok?'ok':''}
 function server(){
   const manual=$('server').value==='__manual__';
@@ -170,6 +175,18 @@ function selection(){
   $('selection').textContent=selected.size===1?'1 alteração selecionada':selected.size+' alterações selecionadas';
   $('review').disabled=!selected.size||busy;
 }
+// Situação crescente mostra primeiro o que pode ser gravado.
+const rank={novo:0,alterado:1,bloqueado:2,igual:3};
+const text=new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
+const sortKey={codigo:r=>Number(r.codigo),descricao:(r,v)=>v[1],cst:(r,v)=>v[0],
+  ibs:(r,v)=>v[3],cbs:(r,v)=>v[4],situacao:r=>rank[r.tipo]};
+function compareRows(a,b){
+  const [x,y]=[a,b].map(r=>sortKey[order.by](r,r.depois||r.antes));
+  // Valores ausentes ficam no fim nos dois sentidos. O código desempata.
+  const diff=x==null||y==null?(x==null)-(y==null):
+    order.dir*(order.by==='descricao'?text.compare(x,y):Number(x)-Number(y));
+  return diff||Number(a.codigo)-Number(b.codigo);
+}
 function details(r){
   return '<tr><td colspan="7" class="details">'+(r.erro?'<b>'+esc(r.erro)+'</b>':'')+
     '<div><b>Campo</b><b>Banco atual</b><b>Referência</b></div>'+
@@ -179,7 +196,7 @@ function details(r){
 function render(){
   $('stats').innerHTML=Object.entries(names).map(([k,v],i)=>'<button data-tab="'+k+'" aria-pressed="'+(filter===k)+'" class="'+(filter===k?'chosen':'')+'"><i style="background:'+colors[i]+'"></i>'+v+'<strong>'+rows.filter(r=>k==='todos'||r.tipo===k).length+'</strong></button>').join('');
   const q=norm($('search').value);
-  shown=rows.filter(r=>(filter==='todos'||r.tipo===filter)&&norm([r.codigo,r.antes?.[1],r.depois?.[1],r.erro].join(' ')).includes(q));
+  shown=rows.filter(r=>(filter==='todos'||r.tipo===filter)&&norm([r.codigo,r.antes?.[1],r.depois?.[1],r.erro].join(' ')).includes(q)).sort(compareRows);
   $('rows').innerHTML=shown.map(r=>{
     const values=r.depois||r.antes;
     function cell(i){
@@ -191,9 +208,16 @@ function render(){
     '<td class="desc">'+esc(values[1])+(r.erro?'<br><small>'+esc(r.erro)+'</small>':'')+'</td><td>'+cell(0)+'</td><td class="num">'+cell(3)+'</td><td class="num">'+cell(4)+'</td>'+
     '<td><span class="pill '+r.tipo+'">'+singular[r.tipo]+'</span></td></tr>'+(expanded===r.codigo?details(r):'');
   }).join('')||'<tr><td colspan="7" class="empty">'+(rows.length?'Nenhum resultado para este filtro.':'Informe a conexão e compare para visualizar as diferenças.')+'</td></tr>';
+  document.querySelectorAll('[data-sort]').forEach(b=>b.parentElement.ariaSort=
+    b.dataset.sort!==order.by?'none':order.dir>0?'ascending':'descending');
   selection();
 }
 $('stats').onclick=e=>{const b=e.target.closest('button');if(b){filter=b.dataset.tab;render()}};
+document.querySelector('thead').onclick=e=>{
+  const k=e.target.dataset.sort;if(!k)return;
+  order={by:k,dir:order.by===k?-order.dir:1};
+  render();document.querySelector('.table').scrollTop=0;
+};
 $('rows').onclick=e=>{const k=e.target.dataset.open;if(k){expanded=expanded===k?'':k;render()}};
 $('rows').onchange=e=>{const k=e.target.dataset.check;if(k){e.target.checked?selected.add(k):selected.delete(k);selection()}};
 $('search').oninput=render;
