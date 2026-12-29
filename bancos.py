@@ -7522,8 +7522,27 @@ def rtc_imposto_seletivo():
 
 def _rtc_servidores():
     # O navegador nunca recebe as credenciais SSH de SERVIDORES_CONFIG.
-    servidores = {nome: {'host': cfg['ip'], 'portas': cfg.get('portas_firebird', [3050])}
-                  for nome, cfg in SERVIDORES.items() if isinstance(cfg, dict) and cfg.get('ip')}
+    servidores = {}
+    for nome, cfg in SERVIDORES.items():
+        if not isinstance(cfg, dict) or not cfg.get('ip'):
+            continue
+        extras = cfg.get('portas_firebird', [])
+        if not isinstance(extras, (list, tuple)):
+            extras = str(extras).split(',')
+        # O rótulo do menu traz a porta antes do hífen. Ex.: DB01 (3050-130).
+        rotulo = re.search(r'\(\s*([0-9]{1,5})\s*-', str(cfg.get('rotulo') or ''))
+        portas = []
+        for valor in [rotulo and rotulo[1], cfg.get('porta_fb'), *extras]:
+            texto = str(valor).strip()
+            if re.fullmatch('[0-9]{1,5}', texto) and 1 <= int(texto) <= 65535 and int(texto) not in portas:
+                portas.append(int(texto))
+        servidores[nome] = {'host': cfg['ip'], 'portas': portas or [3050]}
+    # Aliases do mesmo host podem representar instâncias em portas diferentes.
+    por_host = {}
+    for cfg in servidores.values():
+        por_host.setdefault(cfg['host'], set()).update(cfg['portas'])
+    for cfg in servidores.values():
+        cfg['portas'].extend(sorted(por_host[cfg['host']].difference(cfg['portas'])))
     servidores.setdefault('Local', {'host': '127.0.0.1', 'portas': [3050]})
     return servidores
 
@@ -7554,6 +7573,7 @@ def rtc_firebird_admin():
             mensagem = str(exc) if isinstance(exc, (fb.Aviso, fb.rtc_local.Indisponivel)) else 'Confira a estrutura, o charset e as permissões. Compare novamente antes de tentar gravar.'
             return jsonify(erro=mensagem), 400
         registrar_acao_admin('rtc_firebird', {**auditoria, 'banco': dados.get('banco'),
+                                              'destino': resultado.get('destino'),
                                               'aplicados': resultado.get('aplicados', [])})
         resposta = jsonify(resultado)
     resposta.headers['Cache-Control'] = 'no-store, private'
