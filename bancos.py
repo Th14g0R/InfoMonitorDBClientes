@@ -97,7 +97,7 @@ PAGINAS_PUBLICAS = {
     'bancos.exibir_orfaos', 'bancos.exibir_historico', 'bancos.exibir_backups_ftp',
     'bancos.api_historico', 'bancos.api_testar_cname', 'bancos.api_consulta_cnpj',
     'bancos.admin_login', 'bancos.esqueci_senha', 'bancos.admin_register',
-    'bancos.redefinir_senha_token', 'bancos.certificados', 'bancos.consulta_cnpj', 'bancos.rtc', 'bancos.rtc_cclasstrib',
+    'bancos.redefinir_senha_token', 'bancos.certificados', 'bancos.consulta_cnpj', 'bancos.rtc', 'bancos.rtc_cclasstrib', 'bancos.rtc_imposto_seletivo',
     'bancos.rota_relatorio_clientes_lojas', 'bancos.agentes', 'bancos.agentes_dados',
     # Escala de Trabalho: leitura pública; o PUT (bancos.api_escala_salvar) exige login.
     'bancos.escala', 'bancos.api_escala', 'bancos.api_feriados',
@@ -7507,6 +7507,14 @@ def rtc():
 @bancos_bp.route('/rtc/cclasstrib', methods=['GET', 'POST'])
 def rtc_cclasstrib():
     from rtc_svrs import consultar
+    resposta = jsonify(consultar(DATA_DIR, manual=request.method == 'POST'))
+    resposta.headers['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@bancos_bp.route('/rtc/imposto-seletivo', methods=['GET', 'POST'])
+def rtc_imposto_seletivo():
+    from rtc_is import consultar
     resposta = jsonify(consultar(DATA_DIR, manual=request.method == 'POST'))
     resposta.headers['Cache-Control'] = 'no-store'
     return resposta

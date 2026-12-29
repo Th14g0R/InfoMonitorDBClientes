@@ -878,7 +878,8 @@ async function carregarRTC() {
     const inicial = VTIPOS[tipo].base + soma;
     const imp = $('#vImportado').value === '1';
     const fatorImp = imp ? 1.17 : 1;
-    const final = inicial * 1.21 * fatorImp;
+    const fator = IS_BY_COD[tipo === 'passageiros' ? 'IS10' : 'IS11'][4];
+    const final = inicial * fator * fatorImp;
     const valor = parseNum($('#vValor').value);
 
     $('#veicResult').innerHTML =
@@ -886,7 +887,7 @@ async function carregarRTC() {
       '<div class="sim-row"><span class="k">Alíquota-base (' + esc(VTIPOS[tipo].nome) + ')</span><span class="v">' + pct(VTIPOS[tipo].base) + '</span></div>' +
       '<div class="sim-row"><span class="k">Soma dos ajustes</span><span class="v">' + (soma >= 0 ? '+' : '') + pct(soma) + '</span></div>' +
       '<div class="sim-row"><span class="k">Alíquota inicial</span><span class="v">' + pct(inicial) + '</span></div>' +
-      '<div class="sim-row"><span class="k">Fator de conversão</span><span class="v">1,21</span></div>' +
+      '<div class="sim-row"><span class="k">Fator de conversão</span><span class="v">' + fator.toLocaleString('pt-BR') + '</span></div>' +
       '<div class="sim-row"><span class="k">Fator de importação</span><span class="v">' + (imp ? '1,17' : '1,00') + '</span></div>' +
       '<div class="sim-total"><span class="k">Alíquota final do IS</span><span class="v">' + pct(final) + '</span></div>' +
       '<div class="sim-row" style="margin-top:10px"><span class="k">IS sobre R$ ' + money(valor) + '</span><span class="v">R$ ' + money(valor * final) + '</span></div>' +
@@ -1055,8 +1056,6 @@ async function carregarRTC() {
   }
 
   async function consultarCC(manual) {
-    const botao = $('#ccAtualizar');
-    botao.disabled = true;
     $('#ccEstado').textContent = 'Consultando a SVRS…';
     let mensagem = '';
     try {
@@ -1083,15 +1082,74 @@ async function carregarRTC() {
         if (reserva.ok) aplicarCC(await reserva.json());
       } catch { /* Preserva a tabela original. */ }
     }
-    botao.disabled = false;
     const data = ultimaConsulta
       ? 'Última consulta válida à SVRS em ' + new Date(ultimaConsulta * 1000).toLocaleString('pt-BR') + '.'
       : 'Base local de 13/12/2026.';
     $('#ccResumo').textContent = $('#ccEstado').textContent = int(D.cc.length) + ' códigos. ' + mensagem + ' ' + data;
   }
 
-  $('#ccAtualizar').addEventListener('click', () => consultarCC(true));
-  consultarCC(false);
+  let dataIS = 0;
+  function aplicarIS(dados) {
+    if (!dados.taxas || dados.verificado <= dataIS) return;
+    const mapa = dados.mapa;
+    if (!D.is.every(r => Array.isArray(dados.taxas[r[0]]) && dados.taxas[r[0]].length === 6) ||
+        !Object.values(mapa).every(c => IS_BY_COD[c])) throw new Error();
+    const mudou = D.is.some(r => Math.abs(r[5] - dados.taxas[r[0]][2]) > 1e-9 ||
+      r[6] !== dados.taxas[r[0]][3] || Math.abs(r[3] - dados.taxas[r[0]][0]) > 1e-9);
+    D.is.forEach(r => r.splice(3, 6, ...dados.taxas[r[0]]));
+    ROWS.forEach(r => {
+      r.isCod = mapa[r.ncm] || '';
+      r.isSuj = !!r.isCod;
+      r.isAliq = r.isSuj ? IS_BY_COD[r.isCod][5] : null;
+      if (mudou && r.isSuj) r.isObs = 'Confira as exceções da categoria na MP 1.399 antes de aplicar a alíquota.';
+    });
+    D.meta.isCount = ROWS.filter(r => r.isSuj).length;
+    VTIPOS.passageiros.base = IS_BY_COD.IS10[3];
+    VTIPOS.picapes.base = IS_BY_COD.IS11[3];
+    renderIS();
+    calcVeic();
+    renderPainel();
+    renderTabela();
+    renderProdutos();
+    if (S.consultaNcm) renderConsulta(S.consultaNcm, parseNum($('#valorInput').value),
+      $('#opInput').value, parseNum($('#qtdInput').value) || 1);
+    dataIS = dados.verificado;
+  }
+
+  async function consultarIS(manual) {
+    $('#isEstado').textContent = 'Consultando o Planalto…';
+    let aviso = '';
+    try {
+      const resp = await csrfFetch('/rtc/imposto-seletivo', {method: manual ? 'POST' : 'GET', cache: 'no-store'});
+      if (!resp.ok) aviso = 'Falha no serviço do IS (HTTP ' + resp.status + ').';
+      else {
+        const dados = await resp.json();
+        aplicarIS(dados);
+        aviso = dados.motivo || (manual && dados.recente ? 'Consulta realizada há menos de um minuto.' : '');
+        if (dados.temporario) aviso += ' Cache somente em memória.';
+      }
+    } catch {
+      aviso = 'Falha ao consultar a base do IS.';
+    }
+    const origem = dataIS ? 'Fontes conferidas em ' + new Date(dataIS * 1000).toLocaleString('pt-BR') + '.' :
+      'Base local de 13/12/2026.';
+    $('#isResumo').textContent = $('#isEstado').textContent = D.is.length + ' categorias e ' +
+      D.meta.isCount + ' NCMs. ' + aviso + ' ' + origem;
+  }
+
+  async function atualizarBases(manual) {
+    const botao = $('#ccAtualizar');
+    botao.disabled = true;
+    botao.textContent = 'Atualizando…';
+    try {
+      await Promise.allSettled([consultarCC(manual), consultarIS(manual)]);
+    } finally {
+      botao.disabled = false;
+      botao.textContent = 'Atualizar bases tributárias';
+    }
+  }
+  $('#ccAtualizar').addEventListener('click', () => atualizarBases(true));
+  atualizarBases(false);
 
   // atalho: digitar em qualquer lugar foca a busca da consulta
   document.addEventListener('keydown', function (e) {

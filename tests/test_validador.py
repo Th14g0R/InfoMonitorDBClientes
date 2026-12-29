@@ -137,6 +137,18 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
             self.assertEqual(resp.status_code, 200)
             consulta.assert_called_with(self.data_dir, manual=True)
 
+    def test_rtc_is_publico_e_manual(self):
+        cliente = self.app.test_client()
+        html = cliente.get('/rtc').get_data(as_text=True)
+        self.assertIn('Atualizar bases tributárias', html)
+        token = re.search(r'name="csrf-token" content="([^"]+)"', html)[1]
+        with patch('rtc_is.consultar', return_value={'verificado': 1}) as consulta:
+            self.assertEqual(cliente.get('/rtc/imposto-seletivo').get_json()['verificado'], 1)
+            consulta.assert_called_with(self.data_dir, manual=False)
+            resp = cliente.post('/rtc/imposto-seletivo', headers={'X-CSRF-Token': token})
+            self.assertEqual(resp.status_code, 200)
+            consulta.assert_called_with(self.data_dir, manual=True)
+
     def test_rtc_publica_menu_e_cache(self):
         cliente = self.app.test_client()
         resposta = cliente.get('/rtc')

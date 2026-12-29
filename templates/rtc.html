@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/static/rtc.css?v=rtc-20261217-3">
   <script src="/static/csrf.js"></script>
   <script src="/static/ui.js?v=menu-20261023-1" defer></script>
-  <script src="/static/rtc.js?v=rtc-20261229-2" defer></script>
+  <script src="/static/rtc.js?v=rtc-20261229-3" defer></script>
 </head>
 <body>
   <a href="#rtc-conteudo" class="skip-link">Pular para o conteúdo principal</a>
@@ -265,7 +265,7 @@
 
       <!-- ================= IMPOSTO SELETIVO ================= -->
       <section class="view" id="view-seletivo">
-        <div class="page-head"><div><div class="eyebrow">MP 1.399/2026</div><h2>Imposto Seletivo</h2><p>Alíquotas por categoria, com efeitos a partir de 02/02/2027. O IS incide uma única vez na cadeia.</p></div><div class="right"><button class="btn btn-sm" data-goto="veiculos"><svg><use href="#i-calc"/></svg> Calculadora de veículos</button></div></div>
+        <div class="page-head"><div><div class="eyebrow">MP 1.399/2026</div><h2>Imposto Seletivo</h2><p>Alíquotas por categoria, com efeitos a partir de 02/02/2027. O IS incide uma única vez na cadeia.</p><p id="isResumo">Consultando o Planalto…</p></div><div class="right"><button class="btn btn-sm" data-goto="veiculos"><svg><use href="#i-calc"/></svg> Calculadora de veículos</button></div></div>
         <div class="grid g3" style="margin-bottom:16px">
           <div class="card kpi red"><div class="k-ico"><svg><use href="#i-percent"/></svg></div><div class="k-num">16</div><div class="k-lbl">Categorias com alíquota</div><div class="k-foot">Anexos I a VI da MP</div></div>
           <div class="card kpi amber"><div class="k-ico"><svg><use href="#i-alert"/></svg></div><div class="k-num">02/02</div><div class="k-lbl">Início da cobrança em 2027</div><div class="k-foot">MP 1.399/2026, art. 19</div></div>
@@ -290,7 +290,7 @@
 
       <!-- ================= VEÍCULOS ================= -->
       <section class="view" id="view-veiculos">
-        <div class="page-head"><div><div class="eyebrow">Imposto Seletivo</div><h2>Calculadora de veículos</h2><p>Escolha as opções do veículo. O sistema soma os ajustes à alíquota-base e aplica o fator de conversão de 1,21.</p></div></div>
+        <div class="page-head"><div><div class="eyebrow">Imposto Seletivo</div><h2>Calculadora de veículos</h2><p>Escolha as opções do veículo. O sistema soma os ajustes à alíquota-base e aplica o fator de conversão da categoria.</p></div></div>
         <div class="grid g2" style="align-items:start;margin-bottom:16px">
           <div class="card">
             <div class="card-h"><div><h3>Dados do veículo</h3><div class="hint">Células equivalentes às amarelas da planilha</div></div></div>
@@ -414,11 +414,12 @@
         </div>
         <div class="card">
           <div class="card-h"><div><h3>Fontes</h3><div class="hint">Links oficiais e de apoio</div></div>
-            <button type="button" class="btn" id="ccAtualizar" disabled>Atualizar cClassTrib</button>
+            <button type="button" class="btn" id="ccAtualizar" disabled>Atualizar bases tributárias</button>
           </div>
           <div class="card-pad">
-            <div id="ccEstado" role="status">Consultando a SVRS…</div>
-            <div class="hint">Consulta automática ao abrir, com intervalo de uma hora. A atualização abrange a tabela cClassTrib. Os vínculos com NCM e as simulações seguem a base de 13/12/2026.</div>
+            <div><b>cClassTrib</b> · <span id="ccEstado" role="status">Consultando a SVRS…</span></div>
+            <div><b>Imposto Seletivo</b> · <span id="isEstado" role="status">Consultando o Planalto…</span></div>
+            <div class="hint">Consulta automática ao abrir, com intervalo de uma hora. A SVRS fornece a cClassTrib. O Anexo XVII da LC 214 e a MP 1.399 orientam os vínculos e as alíquotas do IS para 2027. A lista de NCMs e os enquadramentos de IBS/CBS permanecem na base de 13/12/2026.</div>
           </div>
           <div class="card-pad" id="fontes" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px"></div>
         </div>
