@@ -179,6 +179,14 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
         self.assertIn('no-store', pagina.headers['Cache-Control'])
         self.assertRegex(pagina.text, r'<input id="port"[^>]*list="ports"')
         self.assertNotIn('customPort', pagina.text)
+        self.assertLess(pagina.text.index('Banco de destino'), pagina.text.index('Base local</h2>'))
+        config = {'DB01':dict(ip='192.0.2.5',porta_fb='3050',rotulo='DB01 (3050-130)',senha_ssh='segredo-ssh')}
+        with patch.object(self.bancos, 'SERVIDORES', config):
+            html = master.get(url).text
+        self.assertEqual(html.count('class="barra-site"'), 1)
+        self.assertRegex(html, r'<option value="/servidor/DB01"[^>]*>DB01 \(3050-130\)</option>')
+        self.assertRegex(html, r'<a href="/admin/rtc/firebird"[^>]*aria-current="page"')
+        self.assertNotIn('segredo-ssh', html)
         token = re.search(r'name="csrf-token" content="([^"]+)"', pagina.text)[1]
         with patch('rtc_firebird.executar', return_value={'total': 1}) as executar:
             self.assertIn(master.post(url, json={}).status_code, (400,403))

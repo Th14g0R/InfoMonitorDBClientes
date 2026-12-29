@@ -16,6 +16,8 @@ A página real fica em `/admin/rtc/firebird`, no menu **Gerenciar** da conta mas
 
 ## Base local e ordem de operação
 
+Na tela, o passo 1 reúne o banco de destino, o teste e a comparação. O passo 2 atualiza a base local. Teste a conexão quando quiser, mas atualize a base local antes de comparar.
+
 1. Escolha a fonte e a data e clique em **Atualizar base local**. Esta ação não transmite a senha nem acessa o banco do cliente. O catálogo da SVRS é salvo com vigências. A Calculadora da Receita fornece uma consulta por data, armazenada separadamente por dia. A atualização também solicita os dados de IS de 2027 ao Planalto, de forma independente. Confira o aviso do IS caso uma das fontes falhe.
 2. O arquivo `rtc_referencia.db` fica no DATA_DIR do serviço. Ele é criado automaticamente, sem copiar o banco de desenvolvimento para o servidor. As tabelas são fontes, cclasstrib, is_categorias e is_ncm. As atualizações de /rtc também alimentam essa base. Uma falha de consulta preserva os últimos dados e impede usar a fonte com erro para gravar. A validade do catálogo para operações no Firebird é de 10 minutos desde a consulta externa, inclusive para a confirmação. As respostas recentes podem ser reaproveitadas por 60 segundos.
 3. Selecione o servidor, informe o destino e teste a conexão. Compare quantos bancos desejar dentro do prazo. A comparação e a confirmação leem exclusivamente a referência local. Uma nova versão da fonte invalida a prévia anterior. Registros fora da vigência ficam no histórico local e não geram inclusões. Se presentes no Firebird são preservados.

@@ -47,7 +47,7 @@
                 <button type="button" onclick="return avisarSemPermissao('Gestão de Bancos')">Gestão de bancos</button>
             {% endif %}
             {% if session.get('eh_master') %}
-                <a href="/admin/rtc/firebird">RTC · Atualizar Firebird</a>
+                <a href="/admin/rtc/firebird"{% if request.path == '/admin/rtc/firebird' %} aria-current="page"{% endif %}>RTC · Atualizar Firebird</a>
             {% endif %}
             {% if tem_permissao('perm_horarios') %}
                 <a href="/horarios#secao-cargos-jornadas">Gestão de horários</a>
