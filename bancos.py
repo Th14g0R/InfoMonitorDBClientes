@@ -68,6 +68,14 @@ PERMISSOES_DISPONIVEIS = {
     'perm_horarios': 'Painel de Horários',
     'perm_certificados': 'Gerenciar certificados (adicionar e verificar subdomínios)',
     'perm_agentes': 'Painel de Agentes (organizar layout, tirar pausa, transferir, prioridade, deslogar)',
+    'perm_rtc_firebird': 'RTC · Atualizar Firebird (comparar e gravar cClassTrib nos bancos dos clientes)',
+    'perm_backups_ftp': 'Backups FTP · Rotinas privadas (inclui ver e alterar credenciais FTP)',
+    'perm_integracoes': 'Integrações (alterar credenciais das APIs de telefonia)',
+}
+ROTULOS_PERMISSOES = {
+    'perm_servidores': 'Servidores', 'perm_gestao_bancos': 'Gestão Bancos', 'perm_horarios': 'Horários',
+    'perm_certificados': 'Certificados', 'perm_agentes': 'Agentes', 'perm_rtc_firebird': 'RTC Firebird',
+    'perm_backups_ftp': 'Backups FTP', 'perm_integracoes': 'Integrações',
 }
 
 @bancos_bp.before_request
@@ -3319,26 +3327,12 @@ HTML_ADMIN = r"""
                                 <span class="text-muted small">Acesso total</span>
                             {% else %}
                                 <form class="form-permissoes" data-user-id="{{ u.id }}" onsubmit="return salvarPermissoes(event, {{ u.id }})">
+                                    {% for chave, descricao in permissoes.items() %}
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="perm_servidores" id="perm_servidores_{{ u.id }}" {% if u.perm_servidores %}checked{% endif %}>
-                                        <label class="form-check-label small" for="perm_servidores_{{ u.id }}" title="Editar CNAME/Lojas na lista de servidores">Servidores</label>
+                                        <input class="form-check-input" type="checkbox" name="{{ chave }}" id="{{ chave }}_{{ u.id }}" {% if u[chave] %}checked{% endif %}>
+                                        <label class="form-check-label small" for="{{ chave }}_{{ u.id }}" title="{{ descricao }}">{{ rotulos_permissoes[chave] }}</label>
                                     </div>
-                                    <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="perm_gestao_bancos" id="perm_gestao_bancos_{{ u.id }}" {% if u.perm_gestao_bancos %}checked{% endif %}>
-                                        <label class="form-check-label small" for="perm_gestao_bancos_{{ u.id }}" title="Enviar/criar/editar/excluir alias em /admin">Gestão Bancos</label>
-                                    </div>
-                                    <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="perm_horarios" id="perm_horarios_{{ u.id }}" {% if u.perm_horarios %}checked{% endif %}>
-                                        <label class="form-check-label small" for="perm_horarios_{{ u.id }}" title="Painel de Horários">Horários</label>
-                                    </div>
-                                    <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="perm_certificados" id="perm_certificados_{{ u.id }}" {% if u.perm_certificados %}checked{% endif %}>
-                                        <label class="form-check-label small" for="perm_certificados_{{ u.id }}">Certificados</label>
-                                    </div>
-                                    <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="perm_agentes" id="perm_agentes_{{ u.id }}" {% if u.perm_agentes %}checked{% endif %}>
-                                        <label class="form-check-label small" for="perm_agentes_{{ u.id }}" title="Painel de Agentes: organizar layout, tirar pausa, transferir, prioridade e deslogar">Agentes</label>
-                                    </div>
+                                    {% endfor %}
                                     <button type="submit" class="btn btn-sm btn-outline-primary ms-1">💾</button>
                                 </form>
                             {% endif %}
@@ -4858,8 +4852,8 @@ def salvar_permissoes_usuario():
         return jsonify({"sucesso": False, "mensagem": "O usuário Master já tem acesso a tudo."}), 400
 
     conn.execute(
-        "UPDATE usuarios SET perm_servidores = ?, perm_gestao_bancos = ?, perm_horarios = ?, perm_certificados = ?, perm_agentes = ? WHERE id = ?",
-        (valores['perm_servidores'], valores['perm_gestao_bancos'], valores['perm_horarios'], valores['perm_certificados'], valores['perm_agentes'], user_id)
+        f"UPDATE usuarios SET {', '.join(f'{chave} = ?' for chave in valores)} WHERE id = ?",
+        (*valores.values(), user_id)
     )
     conn.commit()
     conn.close()
@@ -4895,7 +4889,7 @@ def admin_painel():
     api_ultimo_status = None
     if session.get('eh_master'):
         conn = get_db_connection()
-        usuarios_lista = conn.execute("SELECT id, nome, email, eh_master, ativo, perm_servidores, perm_gestao_bancos, perm_horarios, perm_certificados, perm_agentes FROM usuarios").fetchall()
+        usuarios_lista = conn.execute(f"SELECT id, nome, email, eh_master, ativo, {', '.join(PERMISSOES_DISPONIVEIS)} FROM usuarios").fetchall()
         conn.close()
         api_config = obter_configuracao_api()
         api_ultimo_status = obter_ultimo_status_sincronizacao(get_db_connection)
@@ -4911,6 +4905,7 @@ def admin_painel():
         bancos_conf=bancos_conf, conteudo_raw=conteudo_raw,
         hash_conteudo_raw=hash_conteudo_raw,
         msg_sucesso=msg_sucesso, msg_erro=msg_erro, usuarios_lista=usuarios_lista,
+        permissoes=PERMISSOES_DISPONIVEIS, rotulos_permissoes=ROTULOS_PERMISSOES,
         usuario_nome=usuario_nome, usuario_email=usuario_email,
         veio_de_reset=session.get('reset_senha_pendente', False),
         api_config=api_config, api_ultimo_status=api_ultimo_status
@@ -6718,7 +6713,7 @@ HTML_BACKUPS_FTP = """
 <head>
     <meta charset="UTF-8">
     <title>Status de Backups FTP</title>
-    {% if eh_master %}
+    {% if pode_gerenciar %}
     <link rel="stylesheet" href="{{ url_for('static', filename='backups_ftp_admin.css') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {% endif %}
@@ -6887,7 +6882,7 @@ HTML_BACKUPS_FTP = """
             <a href="/backups-ftp?filtro=ok" class="btn {% if filtro == 'ok' %}ativo{% endif %}">✅ OK</a>
             <a href="/backups-ftp?filtro=atrasado" class="btn {% if filtro == 'atrasado' %}ativo{% endif %}">🕒 Atrasados</a>
             <a href="/backups-ftp?filtro=sem_arquivo" class="btn {% if filtro == 'sem_arquivo' %}ativo{% endif %}">❌ Sem arquivo</a>
-            {% if eh_master %}
+            {% if pode_gerenciar %}
             <button type="button" class="btn btn-disparo btn-gerenciar-ftp" data-alias="" style="margin-left: auto;">
                 ⚙ Painel de Rotinas Privadas
             </button>
@@ -6911,7 +6906,7 @@ HTML_BACKUPS_FTP = """
                         {% elif c.status == 'SEM_ARQUIVO' %}❌ Sem arquivo
                         {% else %}❌ Erro{% endif %}
                     </span>
-                    {% if eh_master %}
+                    {% if pode_gerenciar %}
                     <div style="margin-top: 8px; border-top: 1px dashed var(--cor-borda); padding-top: 6px;">
                         <button type="button" class="btn btn-sm btn-gerenciar-ftp" data-alias="{{ c.alias }}" style="width: 100%; justify-content: center; font-size: 0.78em; padding: 4px 8px;">
                             ⚙ Gerenciar Rotinas
@@ -6986,7 +6981,7 @@ HTML_BACKUPS_FTP = """
             {% endif %}
         </div>
     {% endif %}
-    {% if eh_master %}
+    {% if pode_gerenciar %}
     {% include 'backups_ftp_admin.html' %}
     <script src="{{ url_for('static', filename='backups_ftp_admin.js') }}"></script>
     {% endif %}
@@ -7034,7 +7029,7 @@ def exibir_backups_ftp():
     clientes = sorted(clientes, key=lambda c: c['alias'].lower())
 
     pode_disparar = bool(session.get('logged_in') and (session.get('eh_master') or tem_permissao('perm_servidores')))
-    eh_master = bool(session.get('logged_in') and session.get('eh_master'))
+    pode_gerenciar = tem_permissao('perm_backups_ftp')
 
     html = render_template_string(
         HTML_BACKUPS_FTP,
@@ -7045,13 +7040,13 @@ def exibir_backups_ftp():
         historico_emails=historico_emails,
         analise=analise,
         pode_disparar=pode_disparar,
-        eh_master=eh_master,
+        pode_gerenciar=pode_gerenciar,
         horario_alerta=obter_horario_agendado_alerta_backups(),
         msg_sucesso=msg_sucesso,
         msg_erro=msg_erro
     )
 
-    if eh_master:
+    if pode_gerenciar:
         resp = make_response(html)
         resp.headers['Cache-Control'] = 'no-store, private'
         resp.headers['Vary'] = 'Cookie'
@@ -7520,6 +7515,25 @@ def rtc_imposto_seletivo():
     return resposta
 
 
+def _rtc_aliases(nome):
+    """Clientes ativos do servidor, com o mesmo cache da lista de bancos."""
+    from rtc_firebird import Aviso
+    if nome not in SERVIDORES:
+        raise Aviso('Servidor sem lista de clientes.')
+    try:
+        bancos, _, _ = obter_dados_servidor_linux(nome, SERVIDORES[nome])
+    except Exception as exc:
+        raise Aviso('Não foi possível listar os clientes deste servidor. Digite o alias.') from exc
+    if any(b['alias'] == 'ERRO_CONEXAO' for b in bancos):
+        raise Aviso('Não foi possível listar os clientes deste servidor. Digite o alias.')
+    lojas = carregar_lojas_clientes()
+    saida = []
+    for alias in sorted({b['alias'] for b in bancos if b.get('arquivo_existe')}, key=str.casefold):
+        nomes = (loja.get('loj_fantasia') or loja.get('loj_nome') for loja in lojas.get(alias, ()))
+        saida.append({'alias': alias, 'nome': next((n.strip() for n in nomes if n and n.strip()), '')})
+    return saida
+
+
 def _rtc_servidores():
     # O navegador nunca recebe as credenciais SSH de SERVIDORES_CONFIG.
     servidores = {}
@@ -7547,13 +7561,23 @@ def _rtc_servidores():
     return servidores
 
 
+def _rtc_concluir(registro, situacao, destino=None):
+    import rtc_historico
+    try:
+        rtc_historico.concluir(get_db_connection, registro, situacao, destino)
+    except sqlite3.Error:
+        # O Firebird já respondeu. O registro permanece como "iniciada".
+        LOGGER.exception('Não foi possível concluir o registro RTC %s', registro)
+
+
 @bancos_bp.route('/admin/rtc/firebird', methods=['GET', 'POST'])
 def rtc_firebird_admin():
-    if not g.usuario_atual['eh_master']:
-        return jsonify(erro='Acesso exclusivo do administrador master.'), 403
+    if not tem_permissao('perm_rtc_firebird'):
+        return jsonify(erro='Você não tem permissão para acessar esta página. Fale com o administrador Master.'), 403
     if not request.is_secure:
         return jsonify(erro='Use HTTPS para acessar a conferência Firebird.'), 403
     import rtc_firebird as fb
+    import rtc_historico as historico
     destinos = _rtc_servidores()
     if request.method == 'GET':
         # O menu usa a variável global servidores.
@@ -7563,19 +7587,47 @@ def rtc_firebird_admin():
         dados = request.get_json(silent=True)
         if not isinstance(dados, dict):
             return jsonify(erro='Solicitação inválida.'), 400
+        acao = dados.get('acao')
         auditoria = {'servidor': dados.get('servidor'), 'fonte': dados.get('fonte'),
-                     'data': dados.get('dia'), 'acao': dados.get('acao')}
+                     'data': dados.get('dia'), 'acao': acao}
+        chave = current_app.secret_key
+        argumentos = (destinos, g.usuario_atual['id'], chave.encode() if isinstance(chave, str) else chave, DATA_DIR)
+        registro = None
         try:
-            chave = current_app.secret_key
-            resultado = fb.executar(dados, destinos, g.usuario_atual['id'],
-                                    chave.encode() if isinstance(chave, str) else chave, DATA_DIR)
+            if acao == 'aliases':
+                resultado = {'aliases': _rtc_aliases(dados.get('servidor'))}
+            elif acao == 'listar':
+                try:
+                    resultado = fb.executar(dados, *argumentos)
+                    resultado['autor'] = historico.autor_da_base(
+                        get_db_connection, dados.get('fonte'), resultado['local']['verificado'])
+                except (fb.Aviso, fb.rtc_local.Indisponivel) as exc:
+                    resultado = {'linhas': [], 'local': None, 'aviso': str(exc)}
+                resultado['historico'] = historico.listar(get_db_connection)
+            else:
+                if acao == 'aplicar':
+                    # Sem o registro de quem está gravando, o banco do cliente não é alterado.
+                    registro = historico.registrar(get_db_connection, g.usuario_atual, dados, historico.INICIADA)
+                resultado = fb.executar(dados, *argumentos)
         except Exception as exc:
+            conhecido = isinstance(exc, (fb.Aviso, fb.rtc_local.Indisponivel))
+            if registro:
+                _rtc_concluir(registro, historico.RECUSADA if conhecido else historico.INCERTA)
             registrar_acao_admin('rtc_firebird_erro', {**auditoria, 'tipo': type(exc).__name__})
-            mensagem = str(exc) if isinstance(exc, (fb.Aviso, fb.rtc_local.Indisponivel)) else 'Confira a estrutura, o charset e as permissões. Compare novamente antes de tentar gravar.'
+            mensagem = str(exc) if conhecido else 'Confira a estrutura, o charset e as permissões. Compare novamente antes de tentar gravar.'
             return jsonify(erro=mensagem), 400
-        registrar_acao_admin('rtc_firebird', {**auditoria, 'banco': dados.get('banco'),
-                                              'destino': resultado.get('destino'),
-                                              'aplicados': resultado.get('aplicados', [])})
+        if registro:
+            _rtc_concluir(registro, historico.CONCLUIDA, resultado.get('destino'))
+        if acao == 'sincronizar':
+            try:
+                historico.registrar(get_db_connection, g.usuario_atual, dados, historico.CONCLUIDA,
+                                    resultado.get('verificado'))
+            except sqlite3.Error:
+                LOGGER.exception('Base RTC atualizada, mas o histórico não foi gravado')
+        if acao not in ('aliases', 'listar'):
+            registrar_acao_admin('rtc_firebird', {**auditoria, 'banco': dados.get('banco'),
+                                                  'destino': resultado.get('destino'),
+                                                  'aplicados': resultado.get('aplicados', [])})
         resposta = jsonify(resultado)
     resposta.headers['Cache-Control'] = 'no-store, private'
     return resposta

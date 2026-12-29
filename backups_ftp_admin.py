@@ -3,7 +3,7 @@ Módulo de Gestão Administrativa de Backups FTP
 Propriedade técnica: Antigravity Thiago #2
 
 Fornece backend administrativo privado sob /admin/backups-ftp/... com:
-- Autenticação restrita a session.get('user_id')/session.get('user_nome') e session.get('eh_master')
+- Autenticação restrita ao Master e a quem recebeu a permissão perm_backups_ftp
 - Criptografia AEAD AES-256-GCM com envelope {'v': 'v1', 'kid': 'v1', 'n': '...', 'c': '...'}
 - Chave externa via BACKUPS_FTP_KEY_PATH (44 chars Base64 URL-safe, estritamente FORA do repositório)
 - Auditoria fail-closed com COMMIT síncrono no SQLite antes de descriptografar segredos
@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
 
-from flask import Blueprint, request, jsonify, session, redirect, Response
+from flask import Blueprint, g, request, jsonify, session, redirect, Response
 from werkzeug.utils import secure_filename
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -343,7 +343,7 @@ def _resposta_com_headers(resp, status_code=200):
 
 
 def _requer_master(f):
-    """Guardião de autenticação e perfil Master."""
+    """Guardião de autenticação: Master ou permissão perm_backups_ftp."""
     @wraps(f)
     def decorado(*args, **kwargs):
         if not session.get('logged_in'):
@@ -352,8 +352,11 @@ def _requer_master(f):
             resp.headers['Vary'] = 'Cookie'
             return resp
 
-        if not session.get('eh_master'):
-            return _resposta_com_headers({'erro': 'Acesso negado. Requer perfil Master.'}, 403)
+        # usuario_atual é relido do banco a cada requisição do blueprint.
+        usuario = g.get('usuario_atual')
+        permitido = usuario and 'perm_backups_ftp' in usuario.keys() and usuario['perm_backups_ftp']
+        if not session.get('eh_master') and not permitido:
+            return _resposta_com_headers({'erro': 'Acesso negado. Requer perfil Master ou permissão de Backups FTP.'}, 403)
 
         return f(*args, **kwargs)
     return decorado

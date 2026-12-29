@@ -227,18 +227,20 @@ def configurar_integracoes(bp, conectar):
     def garantir_tabela(conn):
         conn.execute(SQL_TABELA)
 
-    def usuario_master():
+    def usuario_autorizado():
         uid = session.get('user_id')
         if not session.get('logged_in') or not uid:
             return None
         try:
             with closing(conectar()) as conn:
                 linha = conn.execute(
-                    'SELECT id, nome, ativo, eh_master FROM usuarios WHERE id = ?', (uid,)).fetchone()
+                    'SELECT * FROM usuarios WHERE id = ?', (uid,)).fetchone()
         except Exception:
-            LOGGER.warning('Falha ao confirmar usuário Master nas integrações.')
+            LOGGER.warning('Falha ao confirmar o acesso às integrações.')
             return None
-        if not linha or not linha['ativo'] or not linha['eh_master']:
+        permitido = linha and (linha['eh_master'] or
+                               ('perm_integracoes' in linha.keys() and linha['perm_integracoes']))
+        if not permitido or not linha['ativo']:
             return None
         return linha
 
@@ -392,14 +394,14 @@ def configurar_integracoes(bp, conectar):
             carregar_salvos()
 
     def pagina_integracoes():
-        if not usuario_master():
+        if not usuario_autorizado():
             abort(403)
         return render_template('integracoes.html', estados={t: estado(t) for t in TIPOS})
 
     def acao_integracao(tipo):
-        mestre = usuario_master()
-        if not mestre:
-            return jsonify(ok=False, mensagem='Apenas o usuário Master pode alterar integrações.'), 403
+        autorizado = usuario_autorizado()
+        if not autorizado:
+            return jsonify(ok=False, mensagem='Você não tem permissão para alterar integrações.'), 403
         if tipo not in TIPOS:
             return jsonify(ok=False, mensagem='Integração desconhecida.'), 404
         acao = (request.form.get('acao') or '').strip()
@@ -408,7 +410,7 @@ def configurar_integracoes(bp, conectar):
         if not operacoes[tipo].acquire(blocking=False):
             return jsonify(ok=False, mensagem='Já há uma validação em andamento.'), 409
         try:
-            return executar(tipo, acao, mestre['nome'] or str(mestre['id']))
+            return executar(tipo, acao, autorizado['nome'] or str(autorizado['id']))
         finally:
             operacoes[tipo].release()
 

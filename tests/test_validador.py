@@ -194,6 +194,89 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
             r = master.post(url, headers={'X-CSRF-Token': token}, json={'acao':'testar'})
             self.assertEqual(r.get_json(), {'total': 1})
 
+    def _rtc_post(self, cliente, **dados):
+        # O limitador é global. Sem limpar, afetaria os outros testes administrativos.
+        self.seguranca._rate_limit_store.clear()
+        self.addCleanup(self.seguranca._rate_limit_store.clear)
+        url = 'https://localhost/admin/rtc/firebird'
+        token = re.search(r'name="csrf-token" content="([^"]+)"', cliente.get(url).text)[1]
+        return cliente.post(url, headers={'X-CSRF-Token': token}, json=dados)
+
+    def _permitir(self, **permissoes):
+        with closing(self.bancos.get_db_connection()) as conn, conn:
+            for chave, valor in permissoes.items():
+                conn.execute(f'UPDATE usuarios SET {chave}=? WHERE id=?', (valor, self.operador_id))
+
+    def test_permissoes_das_paginas_restritas(self):
+        url = 'https://localhost/admin/rtc/firebird'
+        master = self._cliente_logado(self.master_id, True)
+        token = re.search(r'name="csrf-token" content="([^"]+)"', master.get(url).text)[1]
+        operador = self._cliente_logado(self.operador_id)
+        self.assertEqual(operador.get(url).status_code, 403)
+        novas = {'perm_rtc_firebird': 1, 'perm_backups_ftp': 1, 'perm_integracoes': 1}
+        self.addCleanup(self._permitir, **dict.fromkeys(novas, 0))
+        r = master.post('/admin/usuarios/permissoes', headers={'X-CSRF-Token': token},
+                        json={'user_id': self.operador_id, **novas})
+        self.assertTrue(r.get_json()['sucesso'])
+        pagina = operador.get(url)
+        self.assertEqual(pagina.status_code, 200)
+        self.assertIn('/admin/integracoes', pagina.text)
+        self.assertEqual(operador.get('/admin/integracoes').status_code, 200)
+        # As novas permissões não dão acesso à gestão de usuários.
+        token = re.search(r'name="csrf-token" content="([^"]+)"', pagina.text)[1]
+        r = operador.post('/admin/usuarios/permissoes', headers={'X-CSRF-Token': token},
+                          json={'user_id': self.operador_id, 'perm_gestao_bancos': 1})
+        self.assertEqual(r.status_code, 403)
+        self._permitir(perm_rtc_firebird=0)
+        self.assertEqual(operador.get(url).status_code, 403)
+        self.assertEqual(set(self.bancos.ROTULOS_PERMISSOES), set(self.bancos.PERMISSOES_DISPONIVEIS))
+
+    def test_rtc_aliases_do_servidor(self):
+        cliente = self._cliente_logado(self.master_id, True)
+        bancos = [dict(alias=a, arquivo_existe=e, caminho='/opt/segredo.fdb') for a, e in [('ZETA',1),('alfa',1),('SEM',0)]]
+        with patch.object(self.bancos,'SERVIDORES',{'DB01':dict(ip='192.0.2.5')}), patch.object(
+                self.bancos,'obter_dados_servidor_linux',return_value=(bancos,0,[])) as coleta, patch.object(
+                self.bancos,'carregar_lojas_clientes',return_value={'ZETA':[{'loj_fantasia':'Loja Zeta'}]}):
+            r = self._rtc_post(cliente, acao='aliases', servidor='DB01')
+            self.assertEqual(r.get_json(), {'aliases':[{'alias':'alfa','nome':''},{'alias':'ZETA','nome':'Loja Zeta'}]})
+            self.assertEqual(self._rtc_post(cliente, acao='aliases', servidor='Outro').status_code, 400)
+            coleta.side_effect = OSError('senha interna')
+            r = self._rtc_post(cliente, acao='aliases', servidor='DB01')
+            self.assertEqual(r.status_code, 400)
+            self.assertNotIn('senha interna', r.text)
+
+    def test_rtc_historico_identifica_usuario(self):
+        import rtc_firebird as fb
+        cliente = self._cliente_logado(self.master_id, True)
+        with closing(self.bancos.get_db_connection()) as conn, conn:
+            conn.execute('DROP TABLE IF EXISTS rtc_atualizacoes')
+        base = dict(fonte='svrs', dia='2026-12-29')
+        gravar = dict(base, acao='aplicar', banco='LOJA', codigos=['200001'], senha='segredo-fb')
+        r = self._rtc_post(cliente, acao='listar', **base).get_json()
+        self.assertEqual((r['linhas'], r['local'], r['historico']), ([], None, []))
+        with patch.object(fb,'executar') as executar:
+            executar.return_value = {'verificado': 123.5}
+            self._rtc_post(cliente, acao='sincronizar', **base)
+            executar.return_value = {'aplicados': ['200001'], 'destino': '192.0.2.9:3050'}
+            self.assertEqual(self._rtc_post(cliente, **gravar).status_code, 200)
+            executar.side_effect = fb.Aviso('Comparação expirada')
+            self.assertEqual(self._rtc_post(cliente, **gravar).status_code, 400)
+            executar.side_effect = RuntimeError('queda no commit')
+            self.assertEqual(self._rtc_post(cliente, **gravar).status_code, 400)
+            executar.side_effect = None
+            executar.return_value = {'linhas': [], 'local': {'verificado': 123.5}}
+            r = self._rtc_post(cliente, acao='listar', **base).get_json()
+        self.assertEqual(r['autor']['email'], 'master-val@example.invalid')
+        self.assertEqual([(h['acao'],h['situacao'],h['destino']) for h in r['historico']],
+                         [('aplicar','não confirmada',None), ('aplicar','concluída','192.0.2.9:3050'),
+                          ('sincronizar','concluída',None)])
+        self.assertEqual({h['email'] for h in r['historico']}, {'master-val@example.invalid'})
+        self.assertNotIn('segredo-fb', str(r))
+        # Sem conseguir registrar o autor, a gravação não começa.
+        with patch.object(fb,'executar') as executar, patch('rtc_historico.registrar', side_effect=OSError):
+            self.assertEqual(self._rtc_post(cliente, **gravar).status_code, 400)
+            executar.assert_not_called()
+
     def test_rtc_publica_menu_e_cache(self):
         cliente = self.app.test_client()
         resposta = cliente.get('/rtc')
