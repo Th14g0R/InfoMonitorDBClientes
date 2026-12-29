@@ -7554,9 +7554,10 @@ def rtc_firebird_admin():
     if not request.is_secure:
         return jsonify(erro='Use HTTPS para acessar a conferência Firebird.'), 403
     import rtc_firebird as fb
-    servidores = _rtc_servidores()
+    destinos = _rtc_servidores()
     if request.method == 'GET':
-        resposta = make_response(render_template('rtc_firebird.html', servidores=servidores,
+        # O menu usa a variável global servidores.
+        resposta = make_response(render_template('rtc_firebird.html', destinos=destinos,
                                                  hoje=datetime.now().date().isoformat(), demo=False))
     else:
         dados = request.get_json(silent=True)
@@ -7566,7 +7567,7 @@ def rtc_firebird_admin():
                      'data': dados.get('dia'), 'acao': dados.get('acao')}
         try:
             chave = current_app.secret_key
-            resultado = fb.executar(dados, servidores, g.usuario_atual['id'],
+            resultado = fb.executar(dados, destinos, g.usuario_atual['id'],
                                     chave.encode() if isinstance(chave, str) else chave, DATA_DIR)
         except Exception as exc:
             registrar_acao_admin('rtc_firebird_erro', {**auditoria, 'tipo': type(exc).__name__})

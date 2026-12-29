@@ -7,83 +7,94 @@
 <title>Conferência tributária · InfoMonitor</title>
 
 <style>
-*{box-sizing:border-box}
-:root{--ink:#162f46;--muted:#556c7d;--line:#dce4e9;--green:#007563;--paper:#fff;--nav:#112e43}
-body{margin:0;background:#f4f7f9;color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
-button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}
-button,a{transition:background .12s}button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid #43a6cb;outline-offset:2px}
-header{background:var(--nav);color:white}
-.wrap{width:min(1420px,94%);margin:auto}
-.flex,nav,.heading,.foot,.toolbar,.stats,.tags{display:flex;align-items:center;gap:12px}
-nav,.heading,.foot{justify-content:space-between}
-nav{height:60px}nav b{font-size:18px;letter-spacing:-.5px}nav span{color:#c0d4e3}
-.logo{border:1px solid #56bda9;border-radius:9px;padding:4px;display:flex;color:#66dfc0}
-nav a{color:white;text-decoration:none}
-h1,h2,p{margin:0}h1{font-size:clamp(23px,2.3vw,32px);letter-spacing:-1px;line-height:1.2;margin-bottom:7px}
-h2{font-size:17px;letter-spacing:-.35px}
-.heading{padding:29px 0 23px}
-.sub,small,.muted{color:var(--muted)}small{font-size:12px}
-.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;border-radius:6px;padding:4px 9px;white-space:nowrap}
-.demo,.bloqueado{background:#fff3d9;color:#885100}.novo{background:#ddf6ef;color:#076752}.alterado{background:#e6efff;color:#245caa}.igual{background:#eef2f6;color:#516277}
-.layout{display:grid;grid-template-columns:314px minmax(0,1fr);gap:20px;align-items:start;margin-bottom:36px}
-.card,dialog{border:1px solid var(--line);background:var(--paper);border-radius:14px;box-shadow:0 2px 4px #13314d05;overflow:hidden}
-section,aside .section,.foot{padding:19px 21px}
-.section+.section,.foot{border-top:1px solid var(--line)}
-label{display:block;font-size:13px;font-weight:600;margin:13px 0 5px}
-input:not([type=checkbox]),select,.btn{width:100%;border:1px solid #cbd7df;border-radius:7px;background:white;padding:9px 11px;min-height:39px}
-input[readonly]{background:#f4f7f9;color:#466179}
-input[type=checkbox]{accent-color:var(--green);width:16px;height:16px;cursor:pointer;margin:0;vertical-align:middle}
-.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
-.btn{font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
-.btn:not(:disabled):hover{background:#eaf2f4}
-.btn.main{background:var(--green);color:white;border-color:var(--green)}.btn.main:not(:disabled):hover{background:#005f51}
-aside .btn{margin-top:15px}aside [hidden]{display:none}aside small{display:block;margin-top:8px}
-.step{color:var(--green);font-size:13px;display:inline-block;margin-right:9px}
-.stats{gap:0;align-items:stretch;margin:19px 0 0}
-.stats button{text-align:left;border:0;border-bottom:3px solid transparent;padding:9px 14px 12px;background:white;flex:1;color:var(--muted);font-size:13px}
-.stats button:hover,.stats .chosen{background:#eff8f6;color:var(--green);border-color:var(--green)}
-.stats strong{display:block;font-size:27px;line-height:1.2;color:var(--ink);margin-top:4px}
-.stats i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 6px 1px 0}
-.toolbar{justify-content:space-between;flex-wrap:wrap;padding:14px 21px;border-top:1px solid var(--line)}
-.toolbar input:not([type=checkbox]){width:min(320px,100%);min-height:35px;padding:6px 11px}
-.toolbar label{margin:0;font-weight:400;display:flex;align-items:center;gap:7px}
-.table{overflow:auto;max-height:525px}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
-th{background:#f3f6f8;color:#4f6575;font-size:12px;position:sticky;top:0;z-index:1}
-td,th{padding:13px 10px;border-bottom:1px solid #e6edf0}
-td:first-child,th:first-child{padding-left:20px;width:36px}
-td:last-child,th:last-child{padding-right:20px}
-th button{border:0;background:none;padding:4px 0;font-weight:700;white-space:nowrap}
-th button:hover{color:var(--green);text-decoration:underline}
-th button::after{content:'↕';margin-left:5px;opacity:.4}
-th[aria-sort=ascending] button::after{content:'▲';opacity:1}
-th[aria-sort=descending] button::after{content:'▼';opacity:1}
-td.desc{min-width:170px;max-width:340px;overflow-wrap:anywhere}
-td.num,th.num{text-align:right;white-space:nowrap}
-code,.code{font:600 13px/1.4 Consolas,monospace}
-.code{border:0;background:none;padding:4px 0;color:#14679c;white-space:nowrap}
-.code:hover{text-decoration:underline}
-del{color:#6c7c88;font-size:12px}ins{color:var(--green);font-weight:700;text-decoration:none}
-.details{background:#f4f9fa}.details div{display:grid;grid-template-columns:155px 1fr 1fr;gap:17px;padding:6px 0;overflow-wrap:anywhere}
-.details .diff{color:#006452;font-weight:600}
-.foot{background:#fcfdfd;flex-wrap:wrap}.foot .btn,dialog .btn{width:auto;padding-inline:18px}
-#notice{border-left:3px solid #cf8b13;background:#fff8e9;padding:12px 16px;margin:0 0 14px;overflow-wrap:anywhere}
-#notice.ok{border-color:var(--green);background:#e2f6ef}
-#notice:empty{display:none}
-dialog{width:min(510px,94%);padding:24px;color:var(--ink);overflow:auto}dialog::backdrop{background:#10283977}
-dialog p{margin:14px 0;overflow-wrap:anywhere}
-dialog .flex{justify-content:end;margin-top:20px}
-details{margin:16px 0;color:var(--muted);font-size:13px}details p{margin:8px 0}
-.empty{text-align:center;padding:50px 18px;color:var(--muted)}
-@media(max-width:1030px){.layout{grid-template-columns:270px minmax(0,1fr);gap:12px}.stats button{padding:8px 5px}.stats i{display:none}td,th{padding:11px 7px}}
-@media(max-width:780px){.layout{display:block}.heading{align-items:start;flex-direction:column}aside{margin-bottom:15px}.stats{overflow-x:auto}.stats button{min-width:80px}.wrap{width:94%}nav span{display:none}.toolbar{gap:9px}.foot .btn{width:100%}.details div{grid-template-columns:130px 1fr 1fr}}
+/* Tudo fica dentro de .rtcfb para não alterar o menu nem herdar regras do ui.css. */
+body{margin:0}
+.rtcfb{
+  --ink:#162f46;--muted:#556c7d;--line:#dce4e9;--field:#cbd7df;--green:#007563;--main:#007563;--main-hover:#005f51;
+  --bg:#f4f7f9;--paper:#fff;--soft:#f3f6f8;--hover:#eaf2f4;--chosen:#eff8f6;--link:#14679c;
+  --warn:#885100;--warn-bg:#fff3d9;--new:#076752;--new-bg:#ddf6ef;--edit:#245caa;--edit-bg:#e6efff;--same:#516277;--same-bg:#eef2f6;
+  color-scheme:light;background:var(--bg);color:var(--ink);min-height:calc(100vh - 48px);padding-bottom:1px;
+  font:14px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;
+
+  *{box-sizing:border-box}
+  button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}
+  button{transition:background .12s}button:disabled{opacity:.5;cursor:default}
+  :focus-visible{outline:3px solid #43a6cb;outline-offset:2px;box-shadow:none}
+  .wrap{width:min(1420px,94%);margin:auto}
+  .flex,.heading,.foot,.toolbar,.stats{display:flex;align-items:center;gap:12px}
+  .heading,.foot{justify-content:space-between}
+  h1,h2,p{margin:0}h1{font-size:clamp(23px,2.3vw,32px);letter-spacing:-1px;line-height:1.2;margin-bottom:7px}
+  h2{font-size:17px;letter-spacing:-.35px}
+  .heading{padding:29px 0 23px}
+  .sub,small{color:var(--muted)}small{font-size:12px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;border-radius:6px;padding:4px 9px;white-space:nowrap}
+  .demo,.bloqueado{background:var(--warn-bg);color:var(--warn)}.novo{background:var(--new-bg);color:var(--new)}
+  .alterado{background:var(--edit-bg);color:var(--edit)}.igual{background:var(--same-bg);color:var(--same)}
+  .layout{display:grid;grid-template-columns:314px minmax(0,1fr);gap:20px;align-items:start;margin-bottom:36px}
+  .card,dialog{border:1px solid var(--line);background:var(--paper);border-radius:14px;box-shadow:0 2px 4px #13314d05;overflow:hidden}
+  .card{padding:0;margin:0}
+  section,aside .section,.foot{padding:19px 21px}
+  .section+.section,.foot{border-top:1px solid var(--line)}
+  label{display:block;font-size:13px;font-weight:600;margin:13px 0 5px}
+  input:not([type=checkbox]),select,.btn{width:100%;border:1px solid var(--field);border-radius:7px;background:var(--paper);color:var(--ink);padding:9px 11px;min-height:39px}
+  input[readonly]{background:var(--soft);color:var(--muted)}
+  input[type=checkbox]{accent-color:var(--main);width:16px;height:16px;cursor:pointer;margin:0;vertical-align:middle}
+  .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+  .btn{font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .btn:not(:disabled):hover{background:var(--hover)}
+  .btn.main{background:var(--main);color:white;border-color:var(--main)}.btn.main:not(:disabled):hover{background:var(--main-hover)}
+  aside .btn{margin-top:15px}aside [hidden]{display:none}aside small{display:block;margin-top:8px}
+  .step{color:var(--green);font-size:13px;display:inline-block;margin-right:9px}
+  .stats{gap:0;align-items:stretch;margin:19px 0 0}
+  .stats button{text-align:left;border:0;border-bottom:3px solid transparent;padding:9px 14px 12px;background:none;flex:1;color:var(--muted);font-size:13px}
+  .stats button:hover,.stats .chosen{background:var(--chosen);color:var(--green);border-color:var(--green)}
+  .stats strong{display:block;font-size:27px;line-height:1.2;color:var(--ink);margin-top:4px}
+  .stats i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 6px 1px 0}
+  .toolbar{justify-content:space-between;flex-wrap:wrap;padding:14px 21px;border-top:1px solid var(--line)}
+  .toolbar input:not([type=checkbox]){width:min(320px,100%);min-height:35px;padding:6px 11px}
+  .toolbar label{margin:0;font-weight:400;display:flex;align-items:center;gap:7px}
+  .table{overflow:auto;max-height:525px}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+  tr,tr:nth-child(even),tr:hover{background:none}
+  td,th{padding:13px 10px;border:0;border-bottom:1px solid var(--line)}
+  th{background:var(--soft);color:var(--muted);font-size:12px;position:sticky;top:0;z-index:1}
+  td:first-child,th:first-child{padding-left:20px;width:36px}
+  td:last-child,th:last-child{padding-right:20px}
+  th button{border:0;background:none;padding:4px 0;font-weight:700;white-space:nowrap}
+  th button:hover{color:var(--green);text-decoration:underline}
+  th button::after{content:'↕';margin-left:5px;opacity:.4}
+  th[aria-sort=ascending] button::after{content:'▲';opacity:1}
+  th[aria-sort=descending] button::after{content:'▼';opacity:1}
+  td.desc{min-width:170px;max-width:340px;overflow-wrap:anywhere}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  code,.code{font:600 13px/1.4 Consolas,monospace}
+  .code{border:0;background:none;padding:4px 0;color:var(--link);white-space:nowrap}
+  .code:hover{text-decoration:underline}
+  del{color:var(--muted);font-size:12px}ins{color:var(--green);font-weight:700;text-decoration:none}
+  .details{background:var(--soft)}.details div{display:grid;grid-template-columns:155px 1fr 1fr;gap:17px;padding:6px 0;overflow-wrap:anywhere}
+  .details .diff{color:var(--green);font-weight:600}
+  .foot{flex-wrap:wrap}.foot .btn,dialog .btn{width:auto;padding-inline:18px}
+  #notice{border-left:3px solid #cf8b13;background:var(--warn-bg);padding:12px 16px;margin:0 0 14px;overflow-wrap:anywhere}
+  #notice.ok{border-color:var(--green);background:var(--new-bg)}
+  #notice:empty{display:none}
+  dialog{width:min(510px,94%);padding:24px;color:var(--ink);overflow:auto}dialog::backdrop{background:#10283977}
+  dialog p{margin:14px 0;overflow-wrap:anywhere}
+  dialog .flex{justify-content:end;margin-top:20px}
+  details{margin:16px 0;color:var(--muted);font-size:13px}details p{margin:8px 0}
+  .empty{text-align:center;padding:50px 18px;color:var(--muted)}
+  @media(max-width:1030px){.layout{grid-template-columns:270px minmax(0,1fr);gap:12px}.stats button{padding:8px 5px}.stats i{display:none}td,th{padding:11px 7px}}
+  @media(max-width:780px){.layout{display:block}.heading{align-items:start;flex-direction:column}aside{margin-bottom:15px}.stats{overflow-x:auto}.stats button{min-width:80px}.toolbar{gap:9px}.foot .btn{width:100%}.details div{grid-template-columns:130px 1fr 1fr}}
+}
+[data-theme=dark] .rtcfb{
+  --ink:#f1f5f9;--muted:#b6c3d4;--line:#2a3a5a;--field:#3a4a6a;--green:#5eead4;--main:#0f766e;--main-hover:#0d9488;
+  --bg:#0b1220;--paper:#141c2e;--soft:#1a2438;--hover:#1e2a42;--chosen:#12303a;--link:#7cc4f5;
+  --warn:#fbbf24;--warn-bg:#3d2a05;--new:#5eead4;--new-bg:#0d3d3a;--edit:#93c5fd;--edit-bg:#1e3a5f;--same:#cbd5e1;--same-bg:#26334b;
+  color-scheme:dark;
+}
 </style>
 </head>
 <body>
-<header><nav class="wrap">
-<div class="flex"><div class="logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></div><b>InfoMonitor</b><span> / &nbsp; Administração &nbsp; / &nbsp; RTC</span></div>
-<span>Prévia interativa</span>
-</nav></header>
+
+<div class="rtcfb">
 <main class="wrap">
 <div class="heading"><div><h1>Atualizar cClassTrib no Firebird</h1><p class="sub">Compare os códigos de IBS e CBS e escolha quais alterações aplicar ao banco.</p></div>
 <span class="pill demo">Demonstração · sem acesso real</span></div>
@@ -92,14 +103,7 @@ details{margin:16px 0;color:var(--muted);font-size:13px}details p{margin:8px 0}
 <aside class="card">
 <form id="config" autocomplete="off" method="post">
 <div class="section">
-<h2><span class="step">01</span>Base local</h2>
-<label for="source">Fonte dos códigos</label><select id="source"><option value="svrs">RTC · Portal DF-e / SVRS</option><option value="rfb">Receita Federal · API local</option></select>
-<label for="day">Data de vigência</label><input type="date" id="day" required value="2026-12-29">
-<button class="btn main" type="button" id="sync">Atualizar base local</button>
-<small id="local" role="status">Atualize antes de comparar. A mesma base vale por 10 minutos para vários bancos.</small>
-</div>
-<div class="section">
-<h2><span class="step">02</span>Banco de destino</h2>
+<h2><span class="step">01</span>Banco de destino</h2>
 <label for="server">Servidor</label><select id="server"></select>
 <div class="row"><div><label for="host">IP ou CNAME</label><input id="host" readonly required placeholder="Ex. 192.0.2.10" maxlength="253" autocapitalize="none" spellcheck="false"></div>
 <div><label for="port">Porta</label><input id="port" type="number" inputmode="numeric" min="1" max="65535" step="1" list="ports" placeholder="3050" required><datalist id="ports"></datalist></div></div>
@@ -112,7 +116,14 @@ details{margin:16px 0;color:var(--muted);font-size:13px}details p{margin:8px 0}
 <small id="privacy">A senha não é salva pelo InfoMonitor.</small>
 <button type="button" class="btn" id="test">Testar conexão</button>
 <button class="btn main" id="compare" type="submit">Comparar com o banco</button>
-<small>Somente leitura. Usa a versão local validada.</small>
+<small>Somente leitura. Usa a base local do passo 2.</small>
+</div>
+<div class="section">
+<h2><span class="step">02</span>Base local</h2>
+<label for="source">Fonte dos códigos</label><select id="source"><option value="svrs">RTC · Portal DF-e / SVRS</option><option value="rfb">Receita Federal · API local</option></select>
+<label for="day">Data de vigência</label><input type="date" id="day" required value="2026-12-29">
+<button class="btn main" type="button" id="sync">Atualizar base local</button>
+<small id="local" role="status">Atualize antes de comparar. A mesma base vale por 10 minutos para vários bancos.</small>
 </div>
 </form>
 </aside>
@@ -134,6 +145,7 @@ details{margin:16px 0;color:var(--muted);font-size:13px}details p{margin:8px 0}
 <p>As alterações selecionadas serão processadas em uma transação. Confira o destino e o backup antes de continuar.</p>
 <label for="repeat" id="repeatLabel"></label><input id="repeat" autocomplete="off">
 <div class="flex"><button class="btn" id="cancel">Cancelar</button><button class="btn main" id="apply" disabled>Confirmar gravação</button></div></dialog>
+</div>
 <script>
 const demo=true, servers={"Filial de teste": {"host": "192.0.2.16", "portas": [3050]}, "Homologa\u00e7\u00e3o": {"host": "192.0.2.15", "portas": [3050, 3051]}};
 const $=id=>document.getElementById(id);
