@@ -16,7 +16,7 @@ class TestRTC(unittest.TestCase):
     def test_conversao(self):
         linha = rtc.converter(self.grupos)[0]
         self.assertEqual(linha[2:7], ['000001', 'N', 'Nome', .6, .3])
-        self.assertEqual(linha[8:], ['Sim', '', 'Sim', '', '', ''])
+        self.assertEqual(linha[8:], ['Sim', '', 'Sim', '', '', '', None])
 
     def test_recusa_incompleta_e_duplicada(self):
         itens = self.grupos[0]['ClassificacoesTributarias']

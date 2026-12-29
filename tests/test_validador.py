@@ -142,12 +142,28 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
         html = cliente.get('/rtc').get_data(as_text=True)
         self.assertIn('Atualizar bases tributárias', html)
         token = re.search(r'name="csrf-token" content="([^"]+)"', html)[1]
-        with patch('rtc_is.consultar', return_value={'verificado': 1}) as consulta:
+        with patch('rtc_is.consultar', return_value={'verificado': 1, 'motivo':'indisponível'}) as consulta:
             self.assertEqual(cliente.get('/rtc/imposto-seletivo').get_json()['verificado'], 1)
             consulta.assert_called_with(self.data_dir, manual=False)
             resp = cliente.post('/rtc/imposto-seletivo', headers={'X-CSRF-Token': token})
             self.assertEqual(resp.status_code, 200)
             consulta.assert_called_with(self.data_dir, manual=True)
+
+    def test_rtc_firebird_exige_master_https_e_csrf(self):
+        url = 'https://localhost/admin/rtc/firebird'
+        self.assertEqual(self.app.test_client().get(url).status_code, 302)
+        self.assertEqual(self._cliente_logado(self.operador_id).get(url).status_code, 403)
+        master = self._cliente_logado(self.master_id, True)
+        self.assertEqual(master.get('/admin/rtc/firebird').status_code, 403)
+        pagina = master.get(url)
+        self.assertEqual(pagina.status_code, 200)
+        self.assertIn('no-store', pagina.headers['Cache-Control'])
+        token = re.search(r'name="csrf-token" content="([^"]+)"', pagina.text)[1]
+        with patch('rtc_firebird.executar', return_value={'total': 1}) as executar:
+            self.assertIn(master.post(url, json={}).status_code, (400,403))
+            executar.assert_not_called()
+            r = master.post(url, headers={'X-CSRF-Token': token}, json={'acao':'testar'})
+            self.assertEqual(r.get_json(), {'total': 1})
 
     def test_rtc_publica_menu_e_cache(self):
         cliente = self.app.test_client()

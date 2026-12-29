@@ -7506,17 +7506,57 @@ def rtc():
 
 @bancos_bp.route('/rtc/cclasstrib', methods=['GET', 'POST'])
 def rtc_cclasstrib():
-    from rtc_svrs import consultar
-    resposta = jsonify(consultar(DATA_DIR, manual=request.method == 'POST'))
+    from rtc_local import atualizar
+    resposta = jsonify(atualizar(DATA_DIR, 'svrs', manual=request.method == 'POST'))
     resposta.headers['Cache-Control'] = 'no-store'
     return resposta
 
 
 @bancos_bp.route('/rtc/imposto-seletivo', methods=['GET', 'POST'])
 def rtc_imposto_seletivo():
-    from rtc_is import consultar
-    resposta = jsonify(consultar(DATA_DIR, manual=request.method == 'POST'))
+    from rtc_local import atualizar
+    resposta = jsonify(atualizar(DATA_DIR, 'is', manual=request.method == 'POST'))
     resposta.headers['Cache-Control'] = 'no-store'
+    return resposta
+
+
+def _rtc_servidores():
+    # O navegador nunca recebe as credenciais SSH de SERVIDORES_CONFIG.
+    servidores = {nome: {'host': cfg['ip'], 'portas': cfg.get('portas_firebird', [3050])}
+                  for nome, cfg in SERVIDORES.items() if isinstance(cfg, dict) and cfg.get('ip')}
+    servidores.setdefault('Local', {'host': '127.0.0.1', 'portas': [3050]})
+    return servidores
+
+
+@bancos_bp.route('/admin/rtc/firebird', methods=['GET', 'POST'])
+def rtc_firebird_admin():
+    if not g.usuario_atual['eh_master']:
+        return jsonify(erro='Acesso exclusivo do administrador master.'), 403
+    if not request.is_secure:
+        return jsonify(erro='Use HTTPS para acessar a conferência Firebird.'), 403
+    import rtc_firebird as fb
+    servidores = _rtc_servidores()
+    if request.method == 'GET':
+        resposta = make_response(render_template('rtc_firebird.html', servidores=servidores,
+                                                 hoje=datetime.now().date().isoformat(), demo=False))
+    else:
+        dados = request.get_json(silent=True)
+        if not isinstance(dados, dict):
+            return jsonify(erro='Solicitação inválida.'), 400
+        auditoria = {'servidor': dados.get('servidor'), 'fonte': dados.get('fonte'),
+                     'data': dados.get('dia'), 'acao': dados.get('acao')}
+        try:
+            chave = current_app.secret_key
+            resultado = fb.executar(dados, servidores, g.usuario_atual['id'],
+                                    chave.encode() if isinstance(chave, str) else chave, DATA_DIR)
+        except Exception as exc:
+            registrar_acao_admin('rtc_firebird_erro', {**auditoria, 'tipo': type(exc).__name__})
+            mensagem = str(exc) if isinstance(exc, (fb.Aviso, fb.rtc_local.Indisponivel)) else 'Confira a estrutura, o charset e as permissões. Compare novamente antes de tentar gravar.'
+            return jsonify(erro=mensagem), 400
+        registrar_acao_admin('rtc_firebird', {**auditoria, 'banco': dados.get('banco'),
+                                              'aplicados': resultado.get('aplicados', [])})
+        resposta = jsonify(resultado)
+    resposta.headers['Cache-Control'] = 'no-store, private'
     return resposta
 
 
