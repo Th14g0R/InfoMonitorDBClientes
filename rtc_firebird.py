@@ -171,6 +171,11 @@ def executar(dados, servidores, operador, segredo, pasta):
     if acao == 'sincronizar':
         dia = date.fromisoformat(dados['dia']).isoformat()
         return rtc_local.sincronizar(pasta, dados['fonte'], dia)
+    if acao == 'listar':
+        registros, info = rtc_local.ler(pasta, dados.get('fonte'), date.fromisoformat(dados['dia']).isoformat())
+        return dict(local=info, linhas=[
+            dict(codigo=f'{codigo:06}', tipo='local', antes=None, depois=[cst, descricao, None, ibs, cbs], erro=erro)
+            for codigo, (cst, descricao, ibs, cbs, erro) in sorted(referencia(registros).items())])
     if acao not in ('testar', 'comparar', 'aplicar'):
         raise Aviso('Ação inválida.')
     servidor = dados.get('servidor', '')
@@ -234,10 +239,9 @@ def executar(dados, servidores, operador, segredo, pasta):
             raise Aviso('A leitura após a gravação divergiu da prévia. Operação desfeita.')
         # Evita trocar a versão local entre a última conferência e o commit.
         with rtc_local.conexao(pasta, True) as db:
-            estado = db.execute('SELECT versao,verificado,erro FROM fontes WHERE chave=?',
+            estado = db.execute('SELECT versao FROM fontes WHERE chave=?',
                                 (rtc_local.chave(fonte, dia),)).fetchone()
-            if (not estado or estado[0] != info['versao'] or estado[2]
-                    or time.time() - estado[1] >= rtc_local.VALIDADE):
+            if not estado or estado[0] != info['versao']:
                 raise Aviso('Referência local alterada. Compare novamente.')
             conn.commit()
         return dict(aplicados=sorted(codigos), destino=endereco)

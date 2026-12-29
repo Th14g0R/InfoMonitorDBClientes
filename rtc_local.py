@@ -1,17 +1,16 @@
 """Base local compartilhada pelo painel RTC e pela conferência do Firebird."""
+import hashlib
 import json
 import sqlite3
 import time
 from contextlib import closing, contextmanager
 from datetime import date
 from pathlib import Path
-from uuid import uuid4
 
 import rtc_is
 import rtc_svrs
 
 ARQUIVO = 'rtc_referencia.db'
-VALIDADE = 600
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS fontes (
   chave TEXT PRIMARY KEY, versao TEXT NOT NULL, verificado REAL NOT NULL,
@@ -65,6 +64,9 @@ def salvar(pasta, origem, dados, erro=''):
             return
         if not t or (anterior and anterior[0] >= t):
             return
+        # A versão muda só quando o conteúdo muda. Repetir a consulta não invalida comparações.
+        conteudo = {k: v for k, v in dados.items() if k in ('taxas', 'mapa', 'cc', 'registros')}
+        versao = hashlib.sha256(json.dumps(conteudo, sort_keys=True, default=str).encode()).hexdigest()
         if origem == 'is':
             tabela = {r[0]:r for r in json.loads((rtc_is.STATIC/'rtc_dados.json').read_text('utf8'))['is']}
             if set(dados['taxas']) != set(tabela) or not dados['mapa']:
@@ -93,7 +95,7 @@ def salvar(pasta, origem, dados, erro=''):
                 raise Indisponivel('Catálogo inválido.')
             db.execute('DELETE FROM cclasstrib WHERE fonte=?', (origem,))
             db.executemany('INSERT INTO cclasstrib VALUES (?,?,?,?,?,?,?,?,?,?)', linhas)
-        db.execute('INSERT OR REPLACE INTO fontes VALUES (?,?,?,?,?)', (origem,uuid4().hex,t,agora,''))
+        db.execute('INSERT OR REPLACE INTO fontes VALUES (?,?,?,?,?)', (origem,versao,t,agora,''))
 
 
 def atualizar(pasta, origem, manual=False):
@@ -123,15 +125,16 @@ def ler(pasta, fonte, dia):
     origem = chave(fonte, dia)
     with conexao(pasta) as db:
         meta = db.execute('SELECT versao,verificado,erro FROM fontes WHERE chave=?', (origem,)).fetchone()
-        if not meta or meta[2] or not 0 <= time.time() - meta[1] < VALIDADE:
+        # A base fica no servidor e vale para todos os usuários até a próxima atualização.
+        if not meta or not meta[1]:
             raise Indisponivel((meta[2] + ' ' if meta and meta[2] else '') +
-                                'Atualize a base local antes de comparar. A referência vale por dez minutos.')
+                               'O servidor ainda não tem base local para esta fonte e data. Clique em Atualizar base local.')
         linhas = db.execute("""SELECT codigo,descricao,ibs_uf,ibs_mun,cbs,inicio,fim
                                FROM cclasstrib WHERE fonte=? ORDER BY codigo""", (origem,)).fetchall()
         ativos = [r[:5] for r in linhas if (not r[5] or r[5] <= dia) and (not r[6] or dia < r[6])]
         if not ativos:
             raise Indisponivel('Nenhum código vigente para a data na base local.')
-        return ativos, dict(versao=meta[0], verificado=meta[1], total=len(linhas), vigentes=len(ativos),
+        return ativos, dict(versao=meta[0], verificado=meta[1], falha=meta[2], total=len(linhas), vigentes=len(ativos),
                             historicos=[r[0] for r in linhas if r[6] and dia >= r[6]],
                             futuros=[r[0] for r in linhas if r[5] and dia < r[5]])
 
@@ -141,6 +144,8 @@ def sincronizar(pasta, fonte, dia):
     try:
         atualizar(pasta, origem, True)
         _, info = ler(pasta, fonte, dia)
+        if info['falha']:
+            raise Indisponivel(info['falha'] + ' A última base salva no servidor continua em uso.')
     except Indisponivel:
         # Uma falha no catálogo não deve impedir a atualização independente do IS.
         try:

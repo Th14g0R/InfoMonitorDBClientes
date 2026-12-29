@@ -264,6 +264,13 @@ class BackupsFtpAdminWebIntegrationTest(unittest.TestCase):
         self._login_comum()
         resp_comum = self.client.get('/admin/backups-ftp/clientes')
         self.assertEqual(resp_comum.status_code, 403)
+        with self.bancos_mod.get_db_connection() as conn:
+            conn.execute('UPDATE usuarios SET perm_backups_ftp=1 WHERE id=2')
+        self.assertEqual(self.client.get('/admin/backups-ftp/clientes').status_code, 200)
+        self.assertIn('Painel de Rotinas Privadas', self.client.get('/backups-ftp').text)
+        with self.bancos_mod.get_db_connection() as conn:
+            conn.execute('UPDATE usuarios SET perm_backups_ftp=0 WHERE id=2')
+        self.assertEqual(self.client.get('/admin/backups-ftp/clientes').status_code, 403)
 
     # -------------------------------------------------------------------------
     # Cenário 3: Guardião de Acesso (302/400/403)

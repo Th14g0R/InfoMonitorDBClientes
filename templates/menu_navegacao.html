@@ -46,7 +46,7 @@
             {% else %}
                 <button type="button" onclick="return avisarSemPermissao('Gestão de Bancos')">Gestão de bancos</button>
             {% endif %}
-            {% if session.get('eh_master') %}
+            {% if tem_permissao('perm_rtc_firebird') %}
                 <a href="/admin/rtc/firebird"{% if request.path == '/admin/rtc/firebird' %} aria-current="page"{% endif %}>RTC · Atualizar Firebird</a>
             {% endif %}
             {% if tem_permissao('perm_horarios') %}
@@ -86,7 +86,7 @@
                 {% else %}
                     <button type="button" onclick="return avisarSemPermissao('Gestão de Bancos')">Meu perfil</button>
                 {% endif %}
-                {% if session.get('eh_master') %}
+                {% if tem_permissao('perm_integracoes') %}
                     <a href="/admin/integracoes">Integrações</a>
                 {% endif %}
                 <hr>
