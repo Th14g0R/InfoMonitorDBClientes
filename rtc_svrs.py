@@ -6,6 +6,8 @@ import re
 import tempfile
 import threading
 import time
+import ssl
+from urllib.error import HTTPError, URLError
 from datetime import date
 from pathlib import Path
 from urllib.request import urlopen
@@ -14,6 +16,22 @@ URL = 'https://dfe-portal.svrs.rs.gov.br/CFF/ClassificacaoTributaria'
 LIMITE = 16 * 1024 * 1024
 _trava = threading.Lock()
 _falha_ate = 0
+_motivo = ''
+_memoria = {}
+
+
+def motivo(erro):
+    if isinstance(erro, HTTPError):
+        return f'SVRS respondeu HTTP {erro.code}.'
+    causa = erro.reason if isinstance(erro, URLError) else erro
+    if isinstance(causa, ssl.SSLError):
+        return 'Falha na conexão segura com a SVRS.'
+    if isinstance(causa, TimeoutError):
+        return 'Tempo de consulta à SVRS esgotado.'
+    if isinstance(erro, (ValueError, KeyError, TypeError)):
+        return 'Formato da tabela SVRS não reconhecido.'
+    return 'Servidor sem comunicação com a SVRS.'
+
 
 
 def baixar():
@@ -61,35 +79,59 @@ def converter(grupos):
     return [linhas[k] for k in sorted(linhas)]
 
 
+def reserva(anterior):
+    # A versão empacotada nunca deve impedir uma nova consulta ao portal.
+    try:
+        arquivo = Path(__file__).parent / 'static' / 'rtc_svrs.json'
+        local = json.loads(arquivo.read_text(encoding='utf-8'))
+        if local['verificado'] > anterior['verificado'] and len(local['cc']) >= 173:
+            anterior = local
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return dict(anterior, falha=True, motivo=_motivo)
+
+
 def consultar(diretorio, manual=False):
-    global _falha_ate
+    global _falha_ate, _motivo
     arquivo = Path(diretorio) / 'rtc_cclasstrib.json'
     with _trava:
-        anterior = {'cc': [], 'verificado': 0}
+        anterior = _memoria.get(arquivo, {'cc': [], 'verificado': 0})
         try:
             dados = json.loads(arquivo.read_text(encoding='utf-8'))
             if (isinstance(dados, dict) and isinstance(dados.get('verificado'), (int, float))
+                    and dados['verificado'] > anterior['verificado']
                     and isinstance(dados.get('cc'), list) and len(dados['cc']) >= 173):
                 anterior = dados
         except (OSError, ValueError):
             pass
         agora = time.time()
         if agora < _falha_ate:
-            return dict(anterior, falha=True)
+            return reserva(anterior)
         if agora - anterior['verificado'] < (60 if manual else 3600):
             return dict(anterior, recente=True)
         try:
             linhas = baixar()
             novo = {'cc': linhas, 'verificado': time.time()}
+        except Exception as erro:
+            logging.exception('Falha ao atualizar cClassTrib da SVRS')
+            _falha_ate = time.time() + 60
+            _motivo = motivo(erro)
+            return reserva(anterior)
+
+        caminho = None
+        try:
             with tempfile.NamedTemporaryFile(dir=diretorio, delete=False, mode='w', encoding='utf-8') as tmp:
                 caminho = Path(tmp.name)
                 json.dump(novo, tmp, ensure_ascii=False)
-            try:
-                os.replace(caminho, arquivo)
-            finally:
-                caminho.unlink(missing_ok=True)
-            return novo
-        except Exception:
-            logging.exception('Falha ao atualizar cClassTrib da SVRS')
-            _falha_ate = time.time() + 60
-            return dict(anterior, falha=True)
+            os.replace(caminho, arquivo)
+            _memoria.pop(arquivo, None)
+        except OSError:
+            logging.exception('Não foi possível persistir a tabela RTC')
+            novo['temporario'] = True
+            _memoria[arquivo] = novo
+            if caminho:
+                try:
+                    caminho.unlink(missing_ok=True)
+                except OSError:
+                    logging.warning('Arquivo temporário RTC retido')
+        return novo
