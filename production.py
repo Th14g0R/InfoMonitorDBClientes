@@ -65,6 +65,9 @@ def main():
     from waitress import serve
     from InfoMonitorDBClientes import app
 
+    # Caddy local termina o TLS. Aceitar apenas o protocolo do proxy no loopback.
+    if config["host"] == "127.0.0.1" and os.getenv("RTC_PROXY_HTTPS_LOCAL") == "1":
+        config.update(trusted_proxy="127.0.0.1", trusted_proxy_headers={"x-forwarded-proto"})
     serve(app, **config)
 
 

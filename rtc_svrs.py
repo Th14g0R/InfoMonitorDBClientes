@@ -73,7 +73,9 @@ def converter(grupos):
             linhas[codigo] = [grupo['Cst'], grupo['NomeCst'], codigo,
                               item['NomeReduzido'] or nome, nome,
                               *[v / 100 for v in reducoes], base,
-                              *['Sim' if v else '' for v in docs], validade, link]
+                              *['Sim' if v else '' for v in docs], validade, link,
+                              date.fromisoformat(item['DthIniVig'][:10]).isoformat()
+                              if item.get('DthIniVig') else None]
     if len(linhas) < 173 or '000001' not in linhas:
         raise ValueError('Tabela incompleta')
     return [linhas[k] for k in sorted(linhas)]

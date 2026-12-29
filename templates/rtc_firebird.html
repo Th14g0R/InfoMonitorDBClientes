@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>Conferência tributária · InfoMonitor</title>
+{% if not demo %}<script src="/static/csrf.js"></script>{% endif %}
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162f46;--muted:#556c7d;--line:#dce4e9;--green:#007563;--paper:#fff;--nav:#112e43}
+body{margin:0;background:#f4f7f9;color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}
+button,a{transition:background .12s}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #43a6cb;outline-offset:2px}
+header{background:var(--nav);color:white}
+.wrap{width:min(1420px,94%);margin:auto}
+.flex,nav,.heading,.foot,.toolbar,.stats,.tags{display:flex;align-items:center;gap:12px}
+nav,.heading,.foot{justify-content:space-between}
+nav{height:60px}nav b{font-size:18px;letter-spacing:-.5px}nav span{color:#c0d4e3}
+.logo{border:1px solid #56bda9;border-radius:9px;padding:4px;display:flex;color:#66dfc0}
+nav a{color:white;text-decoration:none}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,2.3vw,32px);letter-spacing:-1px;line-height:1.2;margin-bottom:7px}
+h2{font-size:17px;letter-spacing:-.35px}
+.heading{padding:29px 0 23px}
+.sub,small,.muted{color:var(--muted)}small{font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;border-radius:6px;padding:4px 9px;white-space:nowrap}
+.demo,.bloqueado{background:#fff3d9;color:#885100}.novo{background:#ddf6ef;color:#076752}.alterado{background:#e6efff;color:#245caa}.igual{background:#eef2f6;color:#516277}
+.layout{display:grid;grid-template-columns:314px minmax(0,1fr);gap:20px;align-items:start;margin-bottom:36px}
+.card,dialog{border:1px solid var(--line);background:var(--paper);border-radius:14px;box-shadow:0 2px 4px #13314d05;overflow:hidden}
+section,aside .section,.foot{padding:19px 21px}
+.section+.section,.foot{border-top:1px solid var(--line)}
+label{display:block;font-size:13px;font-weight:600;margin:13px 0 5px}
+input:not([type=checkbox]),select,.btn{width:100%;border:1px solid #cbd7df;border-radius:7px;background:white;padding:9px 11px;min-height:39px}
+input[readonly]{background:#f4f7f9;color:#466179}
+input[type=checkbox]{accent-color:var(--green);width:16px;height:16px;cursor:pointer;margin:0;vertical-align:middle}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.btn{font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:not(:disabled):hover{background:#eaf2f4}
+.btn.main{background:var(--green);color:white;border-color:var(--green)}.btn.main:not(:disabled):hover{background:#005f51}
+aside .btn{margin-top:15px}aside small{display:block;margin-top:8px}
+.step{color:var(--green);font-size:13px;display:inline-block;margin-right:9px}
+.stats{gap:0;align-items:stretch;margin:19px 0 0}
+.stats button{text-align:left;border:0;border-bottom:3px solid transparent;padding:9px 14px 12px;background:white;flex:1;color:var(--muted);font-size:13px}
+.stats button:hover,.stats .chosen{background:#eff8f6;color:var(--green);border-color:var(--green)}
+.stats strong{display:block;font-size:27px;line-height:1.2;color:var(--ink);margin-top:4px}
+.stats i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 6px 1px 0}
+.toolbar{justify-content:space-between;flex-wrap:wrap;padding:14px 21px;border-top:1px solid var(--line)}
+.toolbar input:not([type=checkbox]){width:min(320px,100%);min-height:35px;padding:6px 11px}
+.toolbar label{margin:0;font-weight:400;display:flex;align-items:center;gap:7px}
+.table{overflow:auto;max-height:525px}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+th{background:#f3f6f8;color:#4f6575;font-size:12px;position:sticky;top:0;z-index:1}
+td,th{padding:13px 10px;border-bottom:1px solid #e6edf0}
+td:first-child,th:first-child{padding-left:20px;width:36px}
+td:last-child,th:last-child{padding-right:20px}
+td.desc{min-width:170px;max-width:340px;overflow-wrap:anywhere}
+td.num,th.num{text-align:right;white-space:nowrap}
+code,.code{font:600 13px/1.4 Consolas,monospace}
+.code{border:0;background:none;padding:4px 0;color:#14679c;white-space:nowrap}
+.code:hover{text-decoration:underline}
+del{color:#6c7c88;font-size:12px}ins{color:var(--green);font-weight:700;text-decoration:none}
+.details{background:#f4f9fa}.details div{display:grid;grid-template-columns:155px 1fr 1fr;gap:17px;padding:6px 0;overflow-wrap:anywhere}
+.details .diff{color:#006452;font-weight:600}
+.foot{background:#fcfdfd;flex-wrap:wrap}.foot .btn,dialog .btn{width:auto;padding-inline:18px}
+#notice{border-left:3px solid #cf8b13;background:#fff8e9;padding:12px 16px;margin:0 0 14px;overflow-wrap:anywhere}
+#notice.ok{border-color:var(--green);background:#e2f6ef}
+#notice:empty{display:none}
+dialog{width:min(510px,94%);padding:24px;color:var(--ink);overflow:auto}dialog::backdrop{background:#10283977}
+dialog p{margin:14px 0;overflow-wrap:anywhere}
+dialog .flex{justify-content:end;margin-top:20px}
+details{margin:16px 0;color:var(--muted);font-size:13px}details p{margin:8px 0}
+.empty{text-align:center;padding:50px 18px;color:var(--muted)}
+@media(max-width:1030px){.layout{grid-template-columns:270px minmax(0,1fr);gap:12px}.stats button{padding:8px 5px}.stats i{display:none}td,th{padding:11px 7px}}
+@media(max-width:780px){.layout{display:block}.heading{align-items:start;flex-direction:column}aside{margin-bottom:15px}.stats{overflow-x:auto}.stats button{min-width:80px}.wrap{width:94%}nav span{display:none}.toolbar{gap:9px}.foot .btn{width:100%}.details div{grid-template-columns:130px 1fr 1fr}}
+</style>
+</head>
+<body>
+<header><nav class="wrap">
+<div class="flex"><div class="logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></div><b>InfoMonitor</b><span> / &nbsp; Administração &nbsp; / &nbsp; RTC</span></div>
+{% if demo %}<span>Prévia interativa</span>{% else %}<a href="/rtc">Voltar à RTC ↗</a>{% endif %}
+</nav></header>
+<main class="wrap">
+<div class="heading"><div><h1>Atualizar cClassTrib no Firebird</h1><p class="sub">Compare os códigos de IBS e CBS e escolha quais alterações aplicar ao banco.</p></div>
+{% if demo %}<span class="pill demo">Demonstração · sem acesso real</span>{% else %}<span class="pill igual">Acesso master · um banco por vez</span>{% endif %}</div>
+<div role="status" id="notice"></div>
+<div class="layout">
+<aside class="card">
+<form id="config" autocomplete="off" method="post">
+<div class="section">
+<h2><span class="step">01</span>Base local</h2>
+<label for="source">Fonte dos códigos</label><select id="source"><option value="svrs">RTC · Portal DF-e / SVRS</option><option value="rfb">Receita Federal · API local</option></select>
+<label for="day">Data de vigência</label><input type="date" id="day" required value="{{ hoje }}">
+<button class="btn main" type="button" id="sync">Atualizar base local</button>
+<small id="local" role="status">Atualize antes de comparar. A mesma base vale por 10 minutos para vários bancos.</small>
+</div>
+<div class="section">
+<h2><span class="step">02</span>Banco de destino</h2>
+<label for="server">Servidor</label><select id="server"></select>
+<div class="row"><div><label for="host">Host ou IP</label><input id="host" readonly></div>
+<div><label for="port">Porta</label><select id="port"></select></div></div>
+<label for="db">Alias ou caminho do .FDB</label><input id="db" placeholder="Ex. LOJA_HML" maxlength="512" required>
+<div class="row"><div><label for="user">Usuário</label><input id="user" autocomplete="off" required></div>
+<div><label for="charset">Charset</label><select id="charset"><option>WIN1252</option><option>UTF8</option></select></div></div>
+<label for="password">Senha do Firebird</label><input id="password" type="password" autocomplete="new-password" required>
+<small id="privacy">A senha não é salva pelo InfoMonitor.</small>
+<button type="button" class="btn" id="test">Testar conexão</button>
+<button class="btn main" id="compare" type="submit">Comparar com o banco</button>
+<small>Somente leitura. Usa a versão local validada.</small>
+</div>
+</form>
+</aside>
+<div style="min-width:0">
+<div class="card">
+<section style="padding-bottom:0"><div class="heading" style="padding:0;flex-wrap:wrap;gap:7px"><h2>Resultado da comparação</h2><small id="stamp"></small></div>
+<div class="stats" id="stats"></div></section>
+<div class="toolbar"><input type="search" placeholder="Buscar código ou descrição" aria-label="Buscar código ou descrição" id="search"><label><input id="all" type="checkbox"> Selecionar elegíveis visíveis</label></div>
+<div class="table"><table><thead><tr><th></th><th>cClassTrib</th><th>Descrição</th><th>CST</th><th class="num">Red. IBS</th><th class="num">Red. CBS</th><th>Situação</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="foot"><div><b id="selection">Nenhuma alteração selecionada</b><br><small>Nenhum registro será excluído.</small></div><button class="btn main" id="review" disabled>Revisar atualização →</button></div>
+</div>
+<details><summary>Como os seis campos do Firebird são tratados</summary>
+<p><code>CODIGOSCLASSIFTRIBUTARIA_IBSCBS</code></p>
+<p>CCT_CODIGO identifica a linha. CIC_CODIGO deve existir em CST_IBSCBS. CCT_DESCRICAO admite até 1.000 caracteres.</p>
+<p>CCT_PERCREDIBS e CCT_PERCREDCBS recebem percentuais de 0 a 100. CCT_REDUCAO é preservado e fica NULL nas inclusões. Códigos fora da referência permanecem intactos.</p>
+<p>O código em azul abre a comparação campo a campo. Se a referência ou o banco mudar, compare novamente antes de gravar.</p></details>
+</div></div></main>
+<dialog id="confirm"><h2 id="titleReview">Confirmar atualização</h2><p id="summary"></p><p id="list" class="code" style="white-space:normal"></p>
+<p>As alterações selecionadas serão processadas em uma transação. Confira o destino e o backup antes de continuar.</p>
+<label for="repeat" id="repeatLabel"></label><input id="repeat" autocomplete="off">
+<div class="flex"><button class="btn" id="cancel">Cancelar</button><button class="btn main" id="apply" disabled>Confirmar gravação</button></div></dialog>
+<script>
+const demo={{ demo|tojson }}, servers={{ servidores|tojson }};
+const $=id=>document.getElementById(id);
+const names={todos:'Todos',novo:'Novos',alterado:'Alterados',igual:'Iguais',bloqueado:'Bloqueados'};
+const singular={novo:'Novo',alterado:'Alterado',igual:'Igual',bloqueado:'Bloqueado'};
+const colors=['#657988','#008675','#387edf','#98a7b3','#cd8300'];
+const fields=['CIC_CODIGO','CCT_DESCRICAO','CCT_REDUCAO','CCT_PERCREDIBS','CCT_PERCREDCBS'];
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,i)=>v==null?'NULL':i===0?String(v).padStart(3,'0'):i===1?esc(v):Number(v).toLocaleString('pt-BR')+(i>=3?'%':'');
+const usable=r=>['novo','alterado'].includes(r.tipo);
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let rows=[],shown=[],selected=new Set(),filter='todos',expanded='',proof={},busy=false;
+function notice(msg,ok=false){$('notice').textContent=msg;$('notice').className=ok?'ok':''}
+function server(){
+  const s=servers[$('server').value];$('host').value=s.host;
+  $('port').replaceChildren(...s.portas.map(p=>new Option(p,p)));
+}
+for(const n of Object.keys(servers))$('server').add(new Option(n,n));
+server();
+function config(){return {servidor:$('server').value,porta:Number($('port').value),banco:$('db').value.trim(),usuario:$('user').value.trim(),senha:$('password').value,charset:$('charset').value,fonte:$('source').value,dia:$('day').value}}
+function clearResults(){
+  rows=[];selected.clear();proof={};expanded='';filter='todos';$('stamp').textContent='';$('search').value='';render();
+}
+function selection(){
+  const visible=shown.filter(usable), n=visible.filter(r=>selected.has(r.codigo)).length;
+  $('all').disabled=!visible.length;
+  $('all').checked=n>0&&n===visible.length;$('all').indeterminate=n>0&&n<visible.length;
+  $('selection').textContent=selected.size===1?'1 alteração selecionada':selected.size+' alterações selecionadas';
+  $('review').disabled=!selected.size||busy;
+}
+function details(r){
+  return '<tr><td colspan="7" class="details">'+(r.erro?'<b>'+esc(r.erro)+'</b>':'')+
+    '<div><b>Campo</b><b>Banco atual</b><b>Referência</b></div>'+
+    fields.map((f,i)=>'<div class="'+(r.antes?.[i]!==r.depois?.[i]?'diff':'')+'"><code>'+f+'</code><span>'+
+      (r.antes?fmt(r.antes[i],i):'—')+'</span><span>'+(r.depois?fmt(r.depois[i],i):'—')+'</span></div>').join('')+'</td></tr>';
+}
+function render(){
+  $('stats').innerHTML=Object.entries(names).map(([k,v],i)=>'<button data-tab="'+k+'" aria-pressed="'+(filter===k)+'" class="'+(filter===k?'chosen':'')+'"><i style="background:'+colors[i]+'"></i>'+v+'<strong>'+rows.filter(r=>k==='todos'||r.tipo===k).length+'</strong></button>').join('');
+  const q=norm($('search').value);
+  shown=rows.filter(r=>(filter==='todos'||r.tipo===filter)&&norm([r.codigo,r.antes?.[1],r.depois?.[1],r.erro].join(' ')).includes(q));
+  $('rows').innerHTML=shown.map(r=>{
+    const values=r.depois||r.antes;
+    function cell(i){
+      const v=fmt(values[i],i);
+      return r.antes&&r.depois&&r.antes[i]!==values[i]?'<del>'+fmt(r.antes[i],i)+'</del> → <ins>'+v+'</ins>':v;
+    }
+    return '<tr><td><input type="checkbox" aria-label="Selecionar '+r.codigo+'" data-check="'+r.codigo+'" '+(!usable(r)?'disabled':selected.has(r.codigo)?'checked':'')+'></td>'+
+    '<td><button class="code" data-open="'+r.codigo+'" aria-expanded="'+(expanded===r.codigo)+'">'+r.codigo+(expanded===r.codigo?' −':' +')+'</button></td>'+
+    '<td class="desc">'+esc(values[1])+(r.erro?'<br><small>'+esc(r.erro)+'</small>':'')+'</td><td>'+cell(0)+'</td><td class="num">'+cell(3)+'</td><td class="num">'+cell(4)+'</td>'+
+    '<td><span class="pill '+r.tipo+'">'+singular[r.tipo]+'</span></td></tr>'+(expanded===r.codigo?details(r):'');
+  }).join('')||'<tr><td colspan="7" class="empty">'+(rows.length?'Nenhum resultado para este filtro.':'Informe a conexão e compare para visualizar as diferenças.')+'</td></tr>';
+  selection();
+}
+$('stats').onclick=e=>{const b=e.target.closest('button');if(b){filter=b.dataset.tab;render()}};
+$('rows').onclick=e=>{const k=e.target.dataset.open;if(k){expanded=expanded===k?'':k;render()}};
+$('rows').onchange=e=>{const k=e.target.dataset.check;if(k){e.target.checked?selected.add(k):selected.delete(k);selection()}};
+$('search').oninput=render;
+$('all').onchange=()=>{shown.filter(usable).forEach(r=>$('all').checked?selected.add(r.codigo):selected.delete(r.codigo));render()};
+$('config').oninput=e=>{
+  if(!busy){
+    clearResults();notice('');
+    if(['day','source'].includes(e.target.id))$('local').textContent='Confira a base para esta fonte e data antes de comparar.';
+  }
+};
+$('server').onchange=server;
+function example(){
+  const entries=[
+    ['200003','alterado','Produtos destinados à alimentação humana',60,100],
+    ['200057','novo','Venda de automóveis de passageiros',null,100],
+    ['510002','bloqueado','Operações com diferimento',null,0],
+    ['200059','novo','Veículos destinados a beneficiários',null,100],
+    ['200001','alterado','Serviços de transporte de bens',40,100],
+    ['000001','igual','Tributação integral de IBS e CBS',0,0],
+    ['200002','igual','Fornecimento ou importação para produtor',100,100],
+    ['220001','bloqueado','Registro sem vigência na data selecionada',0,null]
+  ];
+  return entries.map(([codigo,tipo,d,a,b])=>{
+    const val=v=>v===null?null:[Number(codigo.slice(0,3)),d,a===null?null:'0.00',v,v];
+    return {codigo,tipo,antes:val(a),depois:val(b),erro:tipo==='bloqueado'?(a===null?'CST 510 ausente em CST_IBSCBS':'Fora da referência. Registro preservado'):''};
+  });
+}
+let sample=demo?example():[];
+async function run(acao){
+  const sync=acao==='sincronizar';
+  if(busy||!(sync?$('day'):$('config')).reportValidity())return;
+  const c=config(), picks=[...selected];
+  const body=sync?{acao,dia:c.dia,fonte:c.fonte}:{...c,acao,...proof,codigos:picks,confirmar:$('repeat').value};
+  busy=true;
+  $('config').querySelectorAll('input,select,button').forEach(x=>x.disabled=true);
+  $('review').disabled=true;
+  notice(sync?'Atualizando o catálogo local e o Imposto Seletivo…':acao==='aplicar'?'Processando a seleção…':acao==='testar'?'Verificando conexão e tabelas…':'Lendo a versão local e o Firebird…');
+  try{
+    let data;
+    if(demo){
+      await new Promise(resolve=>setTimeout(resolve,230));
+      if(acao==='aplicar')sample=sample.map(r=>picks.includes(r.codigo)?{...r,tipo:'igual',antes:r.depois}:r);
+      data=sync?{verificado:Date.now()/1000, total:8, vigentes:7,historicos:['220001'],futuros:[],categorias:16,ncms:115}:{linhas:sample,total:sample.filter(r=>r.antes).length,aplicados:picks};
+    }else{
+      const resp=await csrfFetch('/admin/rtc/firebird',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(!resp.headers.get('content-type')?.includes('application/json'))throw new Error('Sessão indisponível. Recarregue a página.');
+      data=await resp.json();if(!resp.ok)throw new Error(data.erro||'A operação não foi concluída.');
+    }
+    if(sync||data.local){
+      const v=sync?data:data.local;
+      const dataHora=new Date(v.verificado*1000).toLocaleString('pt-BR');
+      const historicos=v.historicos.length?' · '+v.historicos.length+' encerrados ('+v.historicos.join(', ')+')':'';
+      const futuros=v.futuros.length?' · '+v.futuros.length+' futuros':'';
+      const is=sync?(v.isErro?' IS pendente. '+v.isErro:' IS 2027 · '+v.categorias+' categorias e '+v.ncms+' NCMs.'):'';
+      $('local').textContent=(demo?'Simulação · ':'')+v.total+' códigos · '+v.vigentes+' vigentes'+historicos+futuros+'. '+dataHora+'.'+is;
+      if(sync){
+        clearResults();notice(v.isErro?'cClassTrib atualizada. Confira o aviso do IS.':'Base local atualizada. O banco de destino não foi acessado.',!v.isErro);
+        return;
+      }
+    }
+    if(acao==='testar'){notice((demo?'Teste simulado. ':'Conexão e tabelas verificadas. ')+data.total+' registros no destino.',true);return}
+    clearResults();
+    if(acao==='aplicar'){
+      notice(demo?'Simulação concluída. Nenhum banco real foi alterado.':data.aplicados.length+' alterações confirmadas. Compare novamente para conferir.',true);
+      if(!demo){$('password').value='';return}
+    }else notice('');
+    rows=data.linhas;proof={assinatura:data.assinatura,instante:data.instante};
+    $('stamp').textContent=(demo?'Exemplo':c.fonte==='svrs'?'SVRS':'Receita Federal')+' · '+c.dia.split('-').reverse().join('/');
+    render();
+  }catch(err){if(sync)$('local').textContent='Atualização não confirmada.';clearResults();notice((err.message||'Falha de comunicação.')+(acao==='aplicar'?' Confira o banco antes de repetir.':''))}
+  finally{busy=false;$('config').querySelectorAll('input,select,button').forEach(x=>x.disabled=false);selection()}
+}
+$('config').onsubmit=e=>{e.preventDefault();run('comparar')};
+$('sync').onclick=()=>run('sincronizar');
+$('test').onclick=()=>run('testar');
+$('review').onclick=()=>{
+  const c=config(), novos=rows.filter(r=>selected.has(r.codigo)&&r.tipo==='novo').length;
+  $('summary').textContent=c.servidor+' / '+c.banco+' · '+novos+' novos e '+(selected.size-novos)+' alterados. Fonte '+$('source').selectedOptions[0].text+' em '+c.dia.split('-').reverse().join('/')+'.';
+  $('list').textContent=[...selected].join(', ');$('repeatLabel').textContent='Digite '+c.banco+' para confirmar';
+  $('repeat').value='';$('apply').disabled=true;$('confirm').showModal();
+};
+$('repeat').oninput=()=>{$('apply').disabled=$('repeat').value!==config().banco};
+$('cancel').onclick=()=>$('confirm').close();
+$('apply').onclick=()=>{$('confirm').close();run('aplicar')};
+if(demo){
+  $('db').value='LOJA_HML';$('user').value='DEMO';$('password').value='exemplo';
+  $('user').readOnly=$('password').readOnly=true;$('privacy').textContent='Credenciais fictícias. Não informe dados reais.';
+  $('titleReview').textContent='Simular atualização';$('apply').textContent='Simular gravação';
+  $('local').textContent='Exemplo · 8 códigos, 7 vigentes e 1 encerrado.';
+  rows=sample;$('stamp').textContent='Exemplo · dados fictícios';
+  selected.add('200003');selected.add('200057');
+}
+render();
+</script></body></html>

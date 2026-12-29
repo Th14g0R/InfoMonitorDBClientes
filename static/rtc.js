@@ -1085,7 +1085,11 @@ async function carregarRTC() {
     const data = ultimaConsulta
       ? 'Última consulta válida à SVRS em ' + new Date(ultimaConsulta * 1000).toLocaleString('pt-BR') + '.'
       : 'Base local de 13/12/2026.';
-    $('#ccResumo').textContent = $('#ccEstado').textContent = int(D.cc.length) + ' códigos. ' + mensagem + ' ' + data;
+    const hoje = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Fortaleza'}).format(new Date());
+    const temDatas = D.cc.every(r => r[14]);
+    const vigentes = D.cc.filter(r => r[14] <= hoje && (!r[12] || hoje < r[12])).length;
+    const resumo = int(D.cc.length) + ' códigos no catálogo' + (temDatas ? ', ' + int(vigentes) + ' vigentes hoje' : '');
+    $('#ccResumo').textContent = $('#ccEstado').textContent = resumo + '. ' + mensagem + ' ' + data;
   }
 
   let dataIS = 0;
