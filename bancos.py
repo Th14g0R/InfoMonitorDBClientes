@@ -42,7 +42,7 @@ from backups import (
 )
 from gestao_bancos import listar_pastas, adicionar_banco
 from seguranca import (
-    senha_atende_politica, login_bloqueado, registrar_falha_login, limpar_falhas_login,
+    SENHA_MIN_CHARS, senha_atende_politica, login_bloqueado, registrar_falha_login, limpar_falhas_login,
     token_expira_em, token_ainda_valido, destino_redirect_seguro, destino_pos_login, origem_para_login,
     conectar_ssh, validar_caminho_banco,
     regenerar_session_id, registrar_login_sucesso, registrar_login_falha,
@@ -71,11 +71,13 @@ PERMISSOES_DISPONIVEIS = {
     'perm_rtc_firebird': 'RTC · Atualizar Firebird (comparar e gravar cClassTrib nos bancos dos clientes)',
     'perm_backups_ftp': 'Backups FTP · Rotinas privadas (inclui ver e alterar credenciais FTP)',
     'perm_integracoes': 'Integrações (alterar credenciais das APIs de telefonia)',
+    'perm_usuarios': 'Cadastrar novos usuários (só concede permissões que a própria pessoa tem)',
 }
 ROTULOS_PERMISSOES = {
     'perm_servidores': 'Servidores', 'perm_gestao_bancos': 'Gestão Bancos', 'perm_horarios': 'Horários',
     'perm_certificados': 'Certificados', 'perm_agentes': 'Agentes', 'perm_rtc_firebird': 'RTC Firebird',
     'perm_backups_ftp': 'Backups FTP', 'perm_integracoes': 'Integrações',
+    'perm_usuarios': 'Usuários',
 }
 
 @bancos_bp.before_request
@@ -3284,9 +3286,10 @@ HTML_ADMIN = r"""
     
     <!-- TABELA DE GESTÃO DE USUÁRIOS (EXIBIDA APENAS PARA O USUÁRIO MASTER) -->
     {% if session.get('eh_master') %}
-    <div class="card admin-users-card shadow-sm mb-4">
+    <div class="card admin-users-card shadow-sm mb-4" id="usuarios">
         <div class="admin-section-header">
             <i class="fa-solid fa-users-gear me-2"></i>Gestão de Usuários e Permissões do Sistema (Master)
+            <a href="/admin/usuarios/novo" class="btn btn-sm btn-primary" style="margin-left: 12px;">Novo usuário</a>
         </div>
         <div class="admin-card-body">
             <div class="table-responsive">
@@ -4730,6 +4733,100 @@ def admin_register():
 
     
 
+CONVITE_HORAS = 48
+
+
+def _enviar_convite(nome, email, link):
+    msg = MIMEMultipart()
+    msg['From'] = SMTP_USER
+    msg['To'] = email
+    msg['Subject'] = 'Seu acesso ao InfoMonitor'
+    msg.attach(MIMEText(render_template_string("""
+    <html><body style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+      <h2>Olá, {{ nome }}!</h2>
+      <p>Seu acesso ao InfoMonitor foi criado. Defina sua senha para entrar:</p>
+      <p style="margin: 20px 0;"><a href="{{ link }}" style="background-color: #27ae60; color: white; padding: 12px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Definir minha senha</a></p>
+      <p style="font-size: 0.85em; color: #7f8c8d;">O link vale por {{ horas }} horas e só pode ser usado uma vez.<br>{{ link }}</p>
+    </body></html>""", nome=nome, link=link, horas=CONVITE_HORAS), 'html'))
+    with smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=20) as server:
+        server.starttls()
+        server.login(SMTP_USER, SMTP_PASS)
+        server.sendmail(SMTP_USER, [email], msg.as_string())
+
+
+@bancos_bp.route('/admin/usuarios/novo', methods=['GET', 'POST'])
+def novo_usuario():
+    if not tem_permissao('perm_usuarios'):
+        return "Você não tem permissão para cadastrar usuários. Fale com o administrador Master. <a href='/'>Voltar</a>", 403
+    # Quem não é Master não concede acesso que não tem nem repassa o direito de cadastrar.
+    permitidas = {chave: texto for chave, texto in PERMISSOES_DISPONIVEIS.items()
+                  if g.usuario_atual['eh_master'] or (chave != 'perm_usuarios' and tem_permissao(chave))}
+    tela = dict(permissoes=permitidas, rotulos=ROTULOS_PERMISSOES, horas_convite=CONVITE_HORAS,
+                nome='', email='', marcadas=())
+
+    def responder(status=200, **extras):
+        resposta = make_response(render_template('novo_usuario.html', **{**tela, **extras}), status)
+        resposta.headers['Cache-Control'] = 'no-store, private'
+        return resposta
+
+    if request.method == 'GET':
+        return responder()
+    nome = ' '.join(request.form.get('nome', '').split())
+    email = request.form.get('email', '').strip().lower()
+    marcadas = [chave for chave in PERMISSOES_DISPONIVEIS if request.form.get(chave)]
+    preenchido = dict(nome=nome, email=email, marcadas=marcadas)
+    if set(marcadas) - set(permitidas):
+        return responder(403, erro='Você só pode conceder as permissões que também tem.', **preenchido)
+    if not nome or len(nome) > 120:
+        return responder(400, erro='Informe o nome.', **preenchido)
+    if len(email) > 254 or not re.fullmatch(r'[^@\s,;<>"]+@[^@\s,;<>"]+\.[^@\s,;<>"]+', email):
+        return responder(400, erro='Informe um e-mail válido.', **preenchido)
+    token = secrets.token_urlsafe(32)
+    colunas = ['nome', 'email', 'senha_hash', 'token_ativacao', 'token_expira', 'ativo', 'eh_master', *marcadas]
+    # A senha aleatória nunca é exibida. A pessoa define a sua pelo link.
+    valores = [nome, email, generate_password_hash(secrets.token_urlsafe(32)), token,
+               token_expira_em(CONVITE_HORAS), 1, 0, *[1] * len(marcadas)]
+    try:
+        with closing(get_db_connection()) as conn, conn:
+            if conn.execute('SELECT 1 FROM usuarios WHERE LOWER(email) = ?', (email,)).fetchone():
+                raise sqlite3.IntegrityError
+            novo_id = conn.execute(f"INSERT INTO usuarios ({', '.join(colunas)}) VALUES ({', '.join('?' * len(colunas))})",
+                                   valores).lastrowid
+    except sqlite3.IntegrityError:
+        return responder(400, erro='Este e-mail já está cadastrado.', **preenchido)
+    registrar_acao_admin('usuario_criado', {'usuario_id': novo_id, 'permissoes': marcadas})
+    link = url_for('bancos.redefinir_senha_token', token=token, _external=True)
+    try:
+        _enviar_convite(nome, email, link)
+        link = None
+    except Exception as exc:
+        LOGGER.warning('Falha ao enviar convite de usuário: %s', type(exc).__name__)
+    return responder(criado=nome, link=link)
+
+
+@bancos_bp.route('/admin/definir-senha', methods=['GET', 'POST'])
+def definir_senha():
+    """Só abre depois do link de convite ou de redefinição recebido por e-mail."""
+    if not session.get('reset_senha_pendente'):
+        return redirect('/')
+    erro = None
+    if request.method == 'POST':
+        senha = request.form.get('senha', '')
+        ok, erro = senha_atende_politica(senha)
+        if ok and senha != request.form.get('confirmar'):
+            erro = 'As senhas não coincidem.'
+        if not erro:
+            with closing(get_db_connection()) as conn, conn:
+                conn.execute('UPDATE usuarios SET senha_hash = ? WHERE id = ?',
+                             (generate_password_hash(senha), g.usuario_atual['id']))
+            session.pop('reset_senha_pendente', None)
+            return redirect('/')
+    resposta = make_response(render_template('novo_usuario.html', definir_senha=True, erro=erro,
+                                             senha_min=SENHA_MIN_CHARS), 400 if erro else 200)
+    resposta.headers['Cache-Control'] = 'no-store, private'
+    return resposta
+
+
 @bancos_bp.route('/admin/logout', methods=['POST'])
 def admin_logout():
     user_id = session.get('user_id')
@@ -5117,6 +5214,10 @@ def redefinir_senha_token(token):
     conn.execute("UPDATE usuarios SET token_ativacao = NULL, token_expira = NULL WHERE id = ?", (usuario['id'],))
     conn.commit()
     conn.close()
+
+    # O modal de perfil fica na Gestão de Bancos. Quem não a acessa usa uma página própria.
+    if not usuario['eh_master'] and not usuario['perm_gestao_bancos']:
+        return redirect(url_for('bancos.definir_senha'))
 
     # Redireciona o usuário logado para alterar sua senha no painel
     return redirect('/admin?sucesso=Você foi autenticado com sucesso. Altere sua senha no painel!')

@@ -297,8 +297,8 @@ def regenerar_session_id():
     session.update(session_data)
 
 
-def token_expira_em():
-    return (datetime.utcnow() + timedelta(hours=TOKEN_RESET_HORAS)).strftime('%Y-%m-%d %H:%M:%S')
+def token_expira_em(horas=None):
+    return (datetime.utcnow() + timedelta(hours=horas or TOKEN_RESET_HORAS)).strftime('%Y-%m-%d %H:%M:%S')
 
 
 def token_ainda_valido(expira_str):
