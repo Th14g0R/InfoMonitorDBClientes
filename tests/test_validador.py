@@ -125,6 +125,18 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
             sess.update(logged_in=True, user_id=user_id, eh_master=eh_master)
         return cliente
 
+    def test_rtc_consulta_publica_e_atualizacao_manual(self):
+        cliente = self.app.test_client()
+        html = cliente.get('/rtc').get_data(as_text=True)
+        self.assertIn('id="ccAtualizar"', html)
+        token = re.search(r'name="csrf-token" content="([^"]+)"', html)[1]
+        with patch('rtc_svrs.consultar', return_value={'cc': [], 'verificado': 0}) as consulta:
+            self.assertEqual(cliente.get('/rtc/cclasstrib').get_json()['cc'], [])
+            consulta.assert_called_with(self.data_dir, manual=False)
+            resp = cliente.post('/rtc/cclasstrib', headers={'X-CSRF-Token': token})
+            self.assertEqual(resp.status_code, 200)
+            consulta.assert_called_with(self.data_dir, manual=True)
+
     def test_rtc_publica_menu_e_cache(self):
         cliente = self.app.test_client()
         resposta = cliente.get('/rtc')

@@ -804,7 +804,8 @@ async function carregarRTC() {
       return '<tr>' +
         '<td class="mono">' + esc(r[0]) + '</td>' +
         '<td class="mono"><b>' + esc(r[2]) + '</b></td>' +
-        '<td class="desc-cell" title="' + esc(r[4]) + '"><b style="font-weight:600">' + esc(r[3]) + '</b></td>' +
+        '<td class="desc-cell" title="' + esc(r[4]) + '"><b style="font-weight:600">' + esc(r[3]) + '</b>' +
+          (r[12] ? '<br>Fim de vigência em ' + esc(r[12].split('-').reverse().join('/')) : '') + '</td>' +
         '<td class="num">' + pct(r[5], 0) + ' / ' + pct(r[6], 0) + '</td>' +
         '<td class="tiny muted">' + esc(r[7]) + '</td>' +
         '<td>' + (r[8] === 'Sim' ? '✓' : '') + '</td>' +
@@ -1004,6 +1005,10 @@ async function carregarRTC() {
     const origs = Array.from(new Set(ENQ_ROWS.map(function (r) { return r.origem; }))).sort();
     $('#enqOrig').innerHTML = '<option value="">Todas</option>' + origs.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s.length > 50 ? s.slice(0, 50) + '…' : s) + '</option>'; }).join('');
 
+    preencherCsts();
+  }
+
+  function preencherCsts() {
     const csts = Array.from(new Set(D.cc.map(function (r) { return r[0]; }))).sort();
     $('#ccCst').innerHTML = '<option value="">Todos</option>' + csts.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
   }
@@ -1035,6 +1040,37 @@ async function carregarRTC() {
     }).join('\n');
   }
   go('painel');
+
+  async function consultarCC(manual) {
+    const botao = $('#ccAtualizar');
+    botao.disabled = true;
+    $('#ccEstado').textContent = 'Consultando a SVRS…';
+    let mensagem;
+    try {
+      const resp = await csrfFetch('/rtc/cclasstrib', {method: manual ? 'POST' : 'GET', cache: 'no-store'});
+      if (!resp.ok) throw new Error();
+      const dados = await resp.json();
+      if (!dados.cc.length) throw new Error();
+      const filtro = $('#ccCst').value;
+      D.cc = dados.cc;
+      preencherCsts();
+      if (D.cc.some(r => r[0] === filtro)) $('#ccCst').value = filtro;
+      renderCC();
+      renderPainel();
+      mensagem = (dados.falha ? 'Falha na atualização. Última consulta válida' : 'SVRS verificada') +
+        ' em ' + new Date(dados.verificado * 1000).toLocaleString('pt-BR') + '.';
+      if (manual && dados.recente) mensagem += ' Consulta realizada há menos de um minuto.';
+    } catch {
+      mensagem = 'Falha na atualização. Mantida a tabela em uso.';
+      if (!manual) mensagem += ' Base local de 13/12/2026.';
+    } finally {
+      botao.disabled = false;
+    }
+    $('#ccResumo').textContent = $('#ccEstado').textContent = int(D.cc.length) + ' códigos. ' + mensagem;
+  }
+
+  $('#ccAtualizar').addEventListener('click', () => consultarCC(true));
+  consultarCC(false);
 
   // atalho: digitar em qualquer lugar foca a busca da consulta
   document.addEventListener('keydown', function (e) {

@@ -67,3 +67,4 @@ dist/
 .vscode/
 Thumbs.db
 .DS_Store
+/rtc_cclasstrib.json
