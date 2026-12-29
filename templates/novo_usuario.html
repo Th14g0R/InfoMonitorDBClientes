@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ 'Definir senha' if definir_senha else 'Novo usuário' }} · InfoMonitor</title>
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+  <link rel="stylesheet" href="/static/ui.css?v=layout-20261207-1">
+  <link rel="stylesheet" href="/static/menu_navegacao.css?v=menu-20261217-1">
+  <script src="/static/csrf.js"></script>
+  <script src="/static/ui.js?v=menu-20261023-1" defer></script>
+  <style>
+    .pagina-usuario { max-width: 640px; margin: 32px auto; padding: 0 18px; }
+    .pagina-usuario h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .pagina-usuario p, .pagina-usuario small { color: var(--cor-texto-suave); line-height: 1.5; }
+    .pagina-usuario .card { margin-top: 20px; }
+    .campo { display: block; margin-bottom: 16px; font-weight: 600; }
+    .campo input { margin-top: 6px; font-weight: 400; }
+    .pagina-usuario fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+    .pagina-usuario legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
+    .permissao { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+    .permissao input { margin-top: 4px; flex-shrink: 0; }
+    .permissao small { display: block; }
+    .link-convite { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<header class="barra-site">{% include 'menu_navegacao.html' %}</header>
+<main class="pagina-usuario">
+{% if definir_senha %}
+  <h1>Definir senha</h1>
+  <p>Escolha a senha que você vai usar para entrar no InfoMonitor.</p>
+  {% if erro %}<div class="alert alert-danger" role="alert">{{ erro }}</div>{% endif %}
+  <form method="POST" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="campo">Nova senha<input class="form-control" type="password" name="senha" autocomplete="new-password" minlength="{{ senha_min }}" required autofocus></label>
+    <label class="campo">Repita a senha<input class="form-control" type="password" name="confirmar" autocomplete="new-password" minlength="{{ senha_min }}" required></label>
+    <button type="submit" class="btn btn-solid">Salvar senha</button>
+  </form>
+{% else %}
+  <h1>Novo usuário</h1>
+  <p>A pessoa recebe um e-mail com um link para definir a própria senha. O link vale por {{ horas_convite }} horas.</p>
+  {% if erro %}<div class="alert alert-danger" role="alert">{{ erro }}</div>{% endif %}
+  {% if criado %}
+  <div class="alert {{ 'alert-warning' if link else 'alert-success' }}" role="status">
+    Cadastro de <strong>{{ criado }}</strong> concluído.
+    {% if link %}O e-mail não foi enviado. Copie este link e envie para a pessoa:<br><span class="link-convite">{{ link }}</span>
+    {% else %}O link para definir a senha foi enviado por e-mail.{% endif %}
+  </div>
+  {% endif %}
+  <form method="POST" class="card" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="campo">Nome<input class="form-control" name="nome" maxlength="120" value="{{ nome }}" required></label>
+    <label class="campo">E-mail<input class="form-control" type="email" name="email" maxlength="254" value="{{ email }}" required></label>
+    <fieldset>
+      <legend>Permissões</legend>
+      {% if not session.get('eh_master') %}<small>Você só pode conceder as permissões que também tem.</small>{% endif %}
+      {% for chave, descricao in permissoes.items() %}
+      <label class="permissao"><input type="checkbox" name="{{ chave }}" value="1" {% if chave in marcadas %}checked{% endif %}>
+        <span>{{ rotulos[chave] }}<small>{{ descricao }}</small></span></label>
+      {% else %}<p>O administrador Master define as permissões depois do cadastro.</p>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="btn btn-solid">Cadastrar usuário</button>
+  </form>
+{% endif %}
+</main>
+</body>
+</html>

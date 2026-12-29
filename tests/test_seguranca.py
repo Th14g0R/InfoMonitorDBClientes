@@ -668,7 +668,7 @@ class SegurancaTest(unittest.TestCase):
                 gerenciar = _submenu(_menu_unico(self, cliente.get('/todos').text), 'Gerenciar')
             self.assertIsNotNone(gerenciar)
             botoes = [no for no in gerenciar.descendentes() if no.tag == 'button']
-            self.assertEqual(len(botoes), 6)
+            self.assertEqual(len(botoes), 7)
             for botao in botoes:
                 self.assertIn('disabled', botao.attrs)
                 self.assertNotIn('onclick', botao.attrs)

@@ -231,6 +231,84 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
         self.assertEqual(operador.get(url).status_code, 403)
         self.assertEqual(set(self.bancos.ROTULOS_PERMISSOES), set(self.bancos.PERMISSOES_DISPONIVEIS))
 
+    def _novo_usuario(self, cliente, **dados):
+        self.seguranca._rate_limit_store.clear()
+        self.addCleanup(self.seguranca._rate_limit_store.clear)
+        cliente.get('/cnpj')
+        with cliente.session_transaction() as sessao:
+            token = sessao['_csrf_token']
+        return cliente.post('/admin/usuarios/novo', data={'csrf_token': token, **dados})
+
+    def _usuario(self, email):
+        with closing(self.bancos.get_db_connection()) as conn:
+            return conn.execute('SELECT * FROM usuarios WHERE email=?', (email,)).fetchone()
+
+    def test_cadastro_de_usuario_com_convite(self):
+        email = 'nova@example.invalid'
+        def limpar():
+            with closing(self.bancos.get_db_connection()) as conn, conn:
+                conn.execute('DELETE FROM usuarios WHERE email=?', (email,))
+        self.addCleanup(limpar)
+        master = self._cliente_logado(self.master_id, True)
+        self.assertIn('href="/admin/usuarios/novo"', master.get('/cnpj').text)
+        with patch.object(self.bancos.smtplib, 'SMTP') as smtp:
+            r = self._novo_usuario(master, nome=' Nova   <b>Pessoa</b> ', email='Nova@Example.invalid', perm_rtc_firebird='1')
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn('<b>Pessoa', r.text)
+        envio = smtp.return_value.__enter__.return_value.sendmail.call_args.args
+        self.assertEqual(envio[1], [email])
+        novo = self._usuario(email)
+        self.assertEqual((novo['ativo'], novo['eh_master'], novo['perm_rtc_firebird'], novo['perm_usuarios']), (1, 0, 1, 0))
+        self.assertNotIn(novo['token_ativacao'], r.text)
+        self.assertEqual(self._novo_usuario(master, nome='Outra', email=email.upper()).status_code, 400)
+        self.assertEqual(self._novo_usuario(master, nome='Outra', email='a@b.c, d@e.f').status_code, 400)
+
+        # O link leva à definição de senha mesmo sem acesso à Gestão de Bancos.
+        pessoa = self.app.test_client()
+        r = pessoa.get('/admin/redefinir-senha/' + novo['token_ativacao'])
+        self.assertTrue(r.location.endswith('/admin/definir-senha'))
+        self.assertIn('Definir senha', pessoa.get('/admin/definir-senha').text)
+        with pessoa.session_transaction() as sessao:
+            token = sessao['_csrf_token']
+        enviar = lambda a, b: pessoa.post('/admin/definir-senha', data=dict(csrf_token=token, senha=a, confirmar=b))
+        self.assertEqual(enviar('curta', 'curta').status_code, 400)
+        self.assertEqual(enviar('senha-nova-1', 'senha-nova-2').status_code, 400)
+        self.assertEqual(enviar('senha-nova-1', 'senha-nova-1').status_code, 302)
+        self.assertTrue(self.bancos.check_password_hash(self._usuario(email)['senha_hash'], 'senha-nova-1'))
+        self.assertEqual(pessoa.get('/admin/definir-senha').location, '/')
+        self.assertIn('/admin/login', self.app.test_client().get('/admin/definir-senha').location)
+        # O link é de uso único.
+        self.assertNotIn('definir-senha', self.app.test_client().get(
+            '/admin/redefinir-senha/' + novo['token_ativacao']).headers.get('Location', ''))
+
+    def test_cadastro_de_usuario_delegado(self):
+        def limpar():
+            with closing(self.bancos.get_db_connection()) as conn, conn:
+                conn.execute("DELETE FROM usuarios WHERE email LIKE 'delegado-%'")
+        self.addCleanup(limpar)
+        operador = self._cliente_logado(self.operador_id)
+        self.assertEqual(operador.get('/admin/usuarios/novo').status_code, 403)
+        self.assertEqual(self._novo_usuario(operador, nome='X', email='delegado-0@example.invalid').status_code, 403)
+        self.addCleanup(self._permitir, perm_usuarios=0, perm_rtc_firebird=0)
+        self._permitir(perm_usuarios=1, perm_rtc_firebird=1)
+        tela = operador.get('/admin/usuarios/novo').text
+        self.assertIn('name="perm_rtc_firebird"', tela)
+        self.assertNotIn('name="perm_usuarios"', tela)
+        self.assertNotIn('name="perm_gestao_bancos"', tela)
+        for proibida in ('perm_usuarios', 'perm_gestao_bancos'):
+            r = self._novo_usuario(operador, nome='X', email='delegado-1@example.invalid', **{proibida: '1'})
+            self.assertEqual(r.status_code, 403)
+        self.assertIsNone(self._usuario('delegado-1@example.invalid'))
+        # Sem e-mail, o link aparece para ser enviado de outra forma. eh_master no formulário é ignorado.
+        with patch.object(self.bancos.smtplib, 'SMTP', side_effect=OSError('segredo-smtp')):
+            r = self._novo_usuario(operador, nome='Y', email='delegado-2@example.invalid', perm_rtc_firebird='1', eh_master='1')
+        novo = self._usuario('delegado-2@example.invalid')
+        self.assertEqual(novo['eh_master'], 0)
+        self.assertIn('/admin/redefinir-senha/' + novo['token_ativacao'], r.text)
+        self.assertNotIn('segredo-smtp', r.text)
+        # Cadastrar não dá acesso às demais ações de gestão.
+        self.assertEqual(operador.get('/admin').status_code, 403)
+
     def test_rtc_aliases_do_servidor(self):
         cliente = self._cliente_logado(self.master_id, True)
         bancos = [dict(alias=a, arquivo_existe=e, caminho='/opt/segredo.fdb') for a, e in [('ZETA',1),('alfa',1),('SEM',0)]]

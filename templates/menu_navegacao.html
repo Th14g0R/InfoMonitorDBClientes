@@ -52,6 +52,11 @@
             {% else %}
                 {{ sem_permissao('RTC · Atualizar Firebird') }}
             {% endif %}
+            {% if tem_permissao('perm_usuarios') %}
+                <a href="/admin/usuarios/novo"{% if request.path == '/admin/usuarios/novo' %} aria-current="page"{% endif %}>Cadastrar usuário</a>
+            {% else %}
+                {{ sem_permissao('Cadastrar usuário') }}
+            {% endif %}
             {% if tem_permissao('perm_horarios') %}
                 <a href="/horarios#secao-cargos-jornadas">Gestão de horários</a>
             {% else %}
