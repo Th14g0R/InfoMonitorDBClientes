@@ -1041,32 +1041,53 @@ async function carregarRTC() {
   }
   go('painel');
 
+  let ultimaConsulta = 0;
+
+  function aplicarCC(dados) {
+    if (!dados?.cc?.length || !(dados.verificado > ultimaConsulta)) return;
+    const filtro = $('#ccCst').value;
+    D.cc = dados.cc;
+    preencherCsts();
+    if (D.cc.some(r => r[0] === filtro)) $('#ccCst').value = filtro;
+    renderCC();
+    renderPainel();
+    ultimaConsulta = dados.verificado;
+  }
+
   async function consultarCC(manual) {
     const botao = $('#ccAtualizar');
     botao.disabled = true;
     $('#ccEstado').textContent = 'Consultando a SVRS…';
-    let mensagem;
+    let mensagem = '';
     try {
       const resp = await csrfFetch('/rtc/cclasstrib', {method: manual ? 'POST' : 'GET', cache: 'no-store'});
-      if (!resp.ok) throw new Error();
-      const dados = await resp.json();
-      if (!dados.cc.length) throw new Error();
-      const filtro = $('#ccCst').value;
-      D.cc = dados.cc;
-      preencherCsts();
-      if (D.cc.some(r => r[0] === filtro)) $('#ccCst').value = filtro;
-      renderCC();
-      renderPainel();
-      mensagem = (dados.falha ? 'Falha na atualização. Última consulta válida' : 'SVRS verificada') +
-        ' em ' + new Date(dados.verificado * 1000).toLocaleString('pt-BR') + '.';
-      if (manual && dados.recente) mensagem += ' Consulta realizada há menos de um minuto.';
+      if (!resp.ok) {
+        mensagem = [400, 403].includes(resp.status)
+          ? 'Solicitação recusada (HTTP ' + resp.status + '). Recarregue a página.'
+          : 'Serviço RTC indisponível (HTTP ' + resp.status + ').';
+      } else if (!resp.headers.get('content-type')?.includes('application/json')) {
+        mensagem = 'O servidor não retornou a tabela RTC em JSON.';
+      } else {
+        const dados = await resp.json();
+        aplicarCC(dados);
+        if (dados.falha || !dados.cc.length) mensagem = dados.motivo || 'Falha na consulta à SVRS.';
+        else if (manual && dados.recente) mensagem = 'Consulta realizada há menos de um minuto.';
+        if (dados.temporario) mensagem += ' Cache disponível somente em memória.';
+      }
     } catch {
-      mensagem = 'Falha na atualização. Mantida a tabela em uso.';
-      if (!manual) mensagem += ' Base local de 13/12/2026.';
-    } finally {
-      botao.disabled = false;
+      mensagem = 'Não foi possível obter ou exibir a resposta do serviço RTC.';
     }
-    $('#ccResumo').textContent = $('#ccEstado').textContent = int(D.cc.length) + ' códigos. ' + mensagem;
+    if (!ultimaConsulta) {
+      try {
+        const reserva = await fetch('/static/rtc_svrs.json?v=20261229');
+        if (reserva.ok) aplicarCC(await reserva.json());
+      } catch { /* Preserva a tabela original. */ }
+    }
+    botao.disabled = false;
+    const data = ultimaConsulta
+      ? 'Última consulta válida à SVRS em ' + new Date(ultimaConsulta * 1000).toLocaleString('pt-BR') + '.'
+      : 'Base local de 13/12/2026.';
+    $('#ccResumo').textContent = $('#ccEstado').textContent = int(D.cc.length) + ' códigos. ' + mensagem + ' ' + data;
   }
 
   $('#ccAtualizar').addEventListener('click', () => consultarCC(true));

@@ -26,7 +26,7 @@ class TestRTC(unittest.TestCase):
         self.assertRaises(ValueError, rtc.converter, self.grupos)
 
     def test_cache_manual_falha_recuperacao(self):
-        with tempfile.TemporaryDirectory() as pasta, patch.object(rtc, '_falha_ate', 0),                 patch.object(rtc.time, 'time', return_value=10000) as hora,                 patch.object(rtc, 'baixar', return_value=rtc.converter(self.grupos)) as baixar:
+        with tempfile.TemporaryDirectory() as pasta, patch.object(rtc, '_falha_ate', 0),                 patch.object(rtc.time, 'time', return_value=2000000000) as hora,                 patch.object(rtc, 'baixar', return_value=rtc.converter(self.grupos)) as baixar:
             original = rtc.consultar(pasta)
             self.assertTrue(rtc.consultar(pasta, True)['recente'])
             hora.return_value += 70
@@ -40,3 +40,21 @@ class TestRTC(unittest.TestCase):
             hora.return_value += 3601
             baixar.side_effect = None
             self.assertEqual(rtc.consultar(pasta)['verificado'], hora.return_value)
+
+    def test_falha_gravacao_preserva_resposta_e_cache(self):
+        with tempfile.TemporaryDirectory() as pasta, patch.object(rtc, '_memoria', {}), patch.object(
+                rtc, 'baixar', return_value=rtc.converter(self.grupos)) as baixar, patch.object(
+                rtc.os, 'replace', side_effect=PermissionError):
+            with self.assertLogs(level='ERROR'):
+                resposta = rtc.consultar(pasta)
+            self.assertTrue(resposta['temporario'])
+            self.assertEqual(rtc.consultar(pasta)['cc'], resposta['cc'])
+            baixar.assert_called_once()
+
+    def test_primeiro_acesso_sem_rede(self):
+        with tempfile.TemporaryDirectory() as pasta, patch.object(rtc, '_falha_ate', 0), patch.object(
+                rtc, 'baixar', side_effect=TimeoutError), self.assertLogs(level='ERROR'):
+            resposta = rtc.consultar(pasta)
+            self.assertTrue(resposta['falha'])
+            self.assertIn('esgotado', resposta['motivo'])
+            self.assertGreaterEqual(len(resposta['cc']), 182)
