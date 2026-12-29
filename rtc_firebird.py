@@ -1,9 +1,11 @@
 """Conferência administrativa de uma única tabela de classificação IBS/CBS."""
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
+import socket
 import time
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -15,6 +17,9 @@ import rtc_local
 TABELA = 'CODIGOSCLASSIFTRIBUTARIA_IBSCBS'
 CAMPOS = ('CCT_CODIGO', 'CIC_CODIGO', 'CCT_DESCRICAO', 'CCT_REDUCAO',
           'CCT_PERCREDIBS', 'CCT_PERCREDCBS')
+ROTULO_DNS = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
+# O último rótulo começa com letra. Isso exclui IPs abreviados, decimais ou hexadecimais.
+NOME_DNS = re.compile(rf'(?:{ROTULO_DNS}\.)*(?=[a-z]){ROTULO_DNS}')
 
 
 class Aviso(Exception):
@@ -128,10 +133,31 @@ def gravar(cursor, itens):
             raise Aviso('Registro não elegível para gravação.')
 
 
+def resolver_externo(valor):
+    """Valida um IPv4 ou nome DNS e devolve o nome e o IP que será usado na conexão."""
+    host = valor.strip().lower() if isinstance(valor, str) else ''
+    try:
+        ips = [ipaddress.IPv4Address(host)]
+    except ValueError:
+        if len(host) > 253 or not NOME_DNS.fullmatch(host):
+            raise Aviso('Informe um IPv4 ou nome DNS/CNAME válido, sem protocolo, porta nem caminho.') from None
+        try:
+            respostas = socket.getaddrinfo(host, None, socket.AF_INET, socket.SOCK_STREAM)
+        except (OSError, UnicodeError) as exc:
+            raise Aviso('Não foi possível resolver o nome informado para um IPv4.') from exc
+        ips = sorted({ipaddress.IPv4Address(r[4][0]) for r in respostas})
+        if not ips:
+            raise Aviso('Não foi possível resolver o nome informado para um IPv4.') from None
+    if any(ip.packed[0] == 0 or ip.is_multicast or ip.is_link_local or ip.is_reserved or ip.is_loopback
+           for ip in ips):
+        raise Aviso('Endereço inválido para conexão externa. Para este servidor, use Local com o endereço preenchido.')
+    return host, str(ips[0])
+
+
 def conectar(destino, dados):
     try:
         import fdb
-        return fdb.connect(host=destino['host'], port=destino['porta'], database=destino['banco'],
+        return fdb.connect(host=destino['ip'], port=destino['porta'], database=destino['banco'],
                            charset=destino['charset'], user=dados['usuario'], password=dados['senha'],
                            isolation_level=fdb.ISOLATION_LEVEL_SNAPSHOT)
     except ImportError as exc:
@@ -151,12 +177,26 @@ def executar(dados, servidores, operador, segredo, pasta):
     banco = dados.get('banco', '').strip()
     porta = dados.get('porta')
     charset = dados.get('charset')
-    if (servidor not in servidores or not banco or len(banco) > 512 or
-            any(c in banco for c in ('\x00', '\r', '\n')) or not isinstance(porta, int)
-            or porta not in servidores[servidor]['portas'] or charset not in ('UTF8', 'WIN1252')
-            or not dados.get('usuario') or not dados.get('senha')):
+    if type(porta) is not int or not 1 <= porta <= 65535:
+        raise Aviso('Informe uma porta entre 1 e 65535.')
+    if servidor == '__manual__':
+        host, ip = resolver_externo(dados.get('ip'))
+    elif servidor == 'Local' and servidor in servidores:
+        # Local aceita outro destino digitado. O endereço cadastrado continua confiável.
+        host = ip = servidores[servidor]['host']
+        digitado = dados.get('ip')
+        if digitado is not None and digitado != host and (digitado, host) != ('localhost', '127.0.0.1'):
+            host, ip = resolver_externo(digitado)
+    elif servidor in servidores:
+        host = ip = servidores[servidor]['host']
+    else:
+        raise Aviso('Selecione um servidor cadastrado ou cliente externo.')
+    if (not banco or len(banco) > 512 or any(c in banco for c in ('\x00', '\r', '\n'))
+            or charset not in ('UTF8', 'WIN1252') or not dados.get('usuario') or not dados.get('senha')):
         raise Aviso('Confira o destino e as credenciais.')
-    destino = dict(host=servidores[servidor]['host'], porta=porta, banco=banco, charset=charset)
+    # Conecta ao IP já validado. Resolver o nome de novo permitiria trocar o destino.
+    destino = dict(host=host, ip=ip, porta=porta, banco=banco, charset=charset)
+    endereco = f'{host}:{porta}' + (f' ({ip})' if ip != host else '')
     if acao != 'testar':
         dia = date.fromisoformat(dados['dia']).isoformat()
         fonte = dados['fonte']
@@ -168,7 +208,7 @@ def executar(dados, servidores, operador, segredo, pasta):
         atual, csts = ler_banco(cursor)
         if acao == 'testar':
             conn.rollback()
-            return dict(total=len(atual))
+            return dict(total=len(atual), destino=endereco)
         linhas = comparar(base, atual, csts, charset)
         for linha in linhas:
             if linha['codigo'] in info.get('historicos', ()):
@@ -181,7 +221,7 @@ def executar(dados, servidores, operador, segredo, pasta):
         assinatura = hmac.digest(segredo, conteudo, hashlib.sha256).hex()
         if acao == 'comparar':
             conn.rollback()
-            return dict(linhas=linhas, instante=instante, assinatura=assinatura, local=info)
+            return dict(linhas=linhas, instante=instante, assinatura=assinatura, local=info, destino=endereco)
         if not 0 <= time.time() - instante <= 600 or not hmac.compare_digest(assinatura, dados['assinatura']):
             raise Aviso('Comparação expirada ou dados alterados. Compare novamente.')
         codigos = set(dados['codigos'])
@@ -200,7 +240,7 @@ def executar(dados, servidores, operador, segredo, pasta):
                     or time.time() - estado[1] >= rtc_local.VALIDADE):
                 raise Aviso('Referência local alterada. Compare novamente.')
             conn.commit()
-        return dict(aplicados=sorted(codigos))
+        return dict(aplicados=sorted(codigos), destino=endereco)
     except Exception:
         conn.rollback()
         raise

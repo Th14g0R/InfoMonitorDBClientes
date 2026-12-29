@@ -149,6 +149,25 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
             self.assertEqual(resp.status_code, 200)
             consulta.assert_called_with(self.data_dir, manual=True)
 
+    def test_rtc_portas_cadastradas_e_gerenciar(self):
+        config = {'DB01':dict(ip='192.0.2.5',porta_fb='3051',portas_firebird=[3051,3055,0]),
+                  'DB02':dict(ip='192.0.2.5',porta_fb='3052'),
+                  'DB03':dict(ip='192.0.2.6',porta_fb='3054')}
+        with patch.object(self.bancos, 'SERVIDORES', config):
+            hosts = self.bancos._rtc_servidores()
+            self.assertEqual(hosts['DB01']['portas'], [3051,3055,3052])
+            self.assertEqual(hosts['DB02']['portas'], [3052,3051,3055])
+            self.assertEqual(hosts['DB03']['portas'], [3054])
+        portas = {'DB01':3050,'DB02':3051,'DB03':3052,'DB04':3054,'DB05':3055,'DB06':3056}
+        config = {n:dict(ip='192.0.2.7',porta_fb='3999',rotulo=f'{n} ({p}-131)') for n,p in portas.items()}
+        with patch.object(self.bancos, 'SERVIDORES', config):
+            hosts = self.bancos._rtc_servidores()
+            self.assertEqual({n:hosts[n]['portas'][0] for n in portas}, portas)
+        for uid, master in [(self.master_id,True),(self.operador_id,False)]:
+            html = self._cliente_logado(uid,master).get('/rtc').text
+            menu = html.split('>Gerenciar</summary>')[1].split('</details>')[0]
+            self.assertEqual('/admin/rtc/firebird' in menu,master)
+
     def test_rtc_firebird_exige_master_https_e_csrf(self):
         url = 'https://localhost/admin/rtc/firebird'
         self.assertEqual(self.app.test_client().get(url).status_code, 302)
@@ -158,6 +177,8 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
         pagina = master.get(url)
         self.assertEqual(pagina.status_code, 200)
         self.assertIn('no-store', pagina.headers['Cache-Control'])
+        self.assertRegex(pagina.text, r'<input id="port"[^>]*list="ports"')
+        self.assertNotIn('customPort', pagina.text)
         token = re.search(r'name="csrf-token" content="([^"]+)"', pagina.text)[1]
         with patch('rtc_firebird.executar', return_value={'total': 1}) as executar:
             self.assertIn(master.post(url, json={}).status_code, (400,403))
