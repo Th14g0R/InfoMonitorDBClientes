@@ -3205,6 +3205,18 @@ HTML_ADMIN = r"""
     .admin-users-card .admin-user-actions { display: flex; gap: var(--space-1); }
     .admin-users-card .form-permissoes { display: inline-flex; margin: 0; }
     .admin-users-card .badge { padding: 2px 6px; }
+    .admin-users-card .admin-user-actions { justify-content: flex-start; align-items: center; }
+    .admin-users-card .btn-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-width: 28px; padding: 0; background: transparent; }
+    .admin-users-card .btn-icon svg { width: 16px; height: 16px; }
+    .admin-users-card .btn-salvar { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    .admin-users-card .btn-salvar:hover { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+    .admin-users-card .btn-salvar.salvo { background: #15803d; border-color: #15803d; }
+    .btn-salvar .ico-salvo, .btn-salvar.salvo .ico-salvar { display: none; }
+    .btn-salvar.salvo .ico-salvo { display: block; }
+    [data-theme="dark"] .admin-users-card .btn-icon-primary { color: var(--cor-primaria); border-color: var(--cor-primaria); }
+    [data-theme="dark"] .admin-users-card .btn-icon-warning { color: var(--cor-aviso); border-color: var(--cor-aviso); }
+    [data-theme="dark"] .admin-users-card .btn-icon-success { color: var(--cor-sucesso); border-color: var(--cor-sucesso); }
+    [data-theme="dark"] .admin-users-card .btn-icon-danger { color: var(--cor-perigo); border-color: var(--cor-perigo); }
     .admin-page .badge.bg-primary { background: #2563eb; color: #ffffff; }
     /* Em telas menores a tabela rola, mas Salvar e as demais ações continuam à vista. */
     @media (min-width: 900px) { .admin-users-card .col-acoes-usuario { position: sticky; right: 0; background: var(--cor-superficie); } }
@@ -3368,23 +3380,20 @@ HTML_ADMIN = r"""
                             {% if not u.eh_master %}
                                 <div class="acoes-container admin-user-actions">
                                 <form class="form-permissoes" id="permissoes_{{ u.id }}" data-user-id="{{ u.id }}" onsubmit="return salvarPermissoes(event, {{ u.id }})">
-                                    <button type="submit" class="btn btn-sm btn-primary" title="Salvar as permissões desta linha">Salvar</button>
+                                    <button type="submit" class="btn-icon btn-salvar" title="Salvar permissões" aria-label="Salvar permissões de {{ u.nome|nome_pessoa }}"><svg class="ico-salvar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><svg class="ico-salvo" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
                                 </form>
 
+                                <!-- Botão Editar (nome e e-mail) -->
+                                <button type="button" class="btn-icon btn-icon-primary" title="Editar nome e e-mail" aria-label="Editar {{ u.nome|nome_pessoa }}" data-id="{{ u.id }}" data-nome="{{ u.nome }}" data-email="{{ u.email }}" onclick="editarUsuario(this)" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+
                                 <!-- Botão Toggle Ativo/Inativo -->
-                                <form action="/admin/usuarios/toggle/{{ u.id }}" method="POST" class="form-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit"  class="btn btn-sm {% if u.ativo %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
-                                    {% if u.ativo %}Inativar{% else %}Ativar{% endif %}
-                                </button></form>
+                                <form action="/admin/usuarios/toggle/{{ u.id }}" method="POST" class="form-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if u.ativo %}<button type="submit" class="btn-icon btn-icon-warning" title="Inativar usuário" aria-label="Inativar {{ u.nome|nome_pessoa }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></button>{% else %}<button type="submit" class="btn-icon btn-icon-success" title="Ativar usuário" aria-label="Ativar {{ u.nome|nome_pessoa }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg></button>{% endif %}</form>
 
                                 <!-- Botão Reset Senha -->
-                                <form action="/admin/usuarios/reset-senha/{{ u.id }}" method="POST" class="form-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit"  class="btn btn-sm btn-outline-primary" onclick="return confirm('Enviar link de redefinição de senha para este e-mail?')">
-                                    <i class="fa-solid fa-key"></i> Reset Senha
-                                </button></form>
+                                <form action="/admin/usuarios/reset-senha/{{ u.id }}" method="POST" class="form-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn-icon btn-icon-primary" title="Enviar link para redefinir a senha" aria-label="Enviar link de redefinição de senha para {{ u.nome|nome_pessoa }}" onclick="return confirm('Enviar link de redefinição de senha para este e-mail?')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m11.4 11.6 9.6-9.6M15.5 7.5l3 3L22 7l-3-3"/></svg></button></form>
 
                                 <!-- Botão Excluir (Abre Modal) -->
-                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="openModal('modalExcluir{{ u.id }}')" aria-haspopup="dialog">
-                                    <i class="fa-solid fa-trash"></i> Excluir
-                                </button>
+                                <button type="button" class="btn-icon btn-icon-danger" title="Excluir usuário" aria-label="Excluir {{ u.nome|nome_pessoa }}" onclick="openModal('modalExcluir{{ u.id }}')" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg></button>
                                 </div>
                             {% else %}
                                 <span class="text-muted">Protegido</span>
@@ -3394,6 +3403,33 @@ HTML_ADMIN = r"""
                     {% endfor %}
                 </tbody>
             </table>
+            </div>
+
+            <!-- EDIÇÃO DE NOME E E-MAIL (UMA JANELA PARA TODOS) -->
+            <div class="app-modal" id="modalEditarUsuario" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tituloEditarUsuario">
+                <form action="/admin/usuarios/editar" method="POST" class="modal-content admin-delete-modal">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="user_id" id="editarUsuarioId">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="tituloEditarUsuario">Editar usuário</h5>
+                        <button type="button" class="modal-close" onclick="closeModal('modalEditarUsuario')" aria-label="Fechar">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label" for="editarUsuarioNome">Nome:</label>
+                            <input type="text" name="nome" id="editarUsuarioNome" class="form-control" required maxlength="120" autocomplete="off">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="editarUsuarioEmail">E-mail (usado para entrar):</label>
+                            <input type="email" name="email" id="editarUsuarioEmail" class="form-control" required maxlength="254" autocomplete="off">
+                            <small class="text-muted">A senha não muda. Se trocar o e-mail, um link de senha já enviado ao endereço antigo deixa de valer.</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('modalEditarUsuario')">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Salvar alterações</button>
+                    </div>
+                </form>
             </div>
 
             <!-- MODAIS DE EXCLUSÃO (POSICIONADOS FORA DA TABELA PARA EVITAR QUEBRAS DE RENDERIZAÇÃO) -->
@@ -4014,6 +4050,13 @@ HTML_ADMIN = r"""
         closeModal('modalPerfil');
     }
 
+    function editarUsuario(botao) {
+        document.getElementById('editarUsuarioId').value = botao.dataset.id;
+        document.getElementById('editarUsuarioNome').value = botao.dataset.nome;
+        document.getElementById('editarUsuarioEmail').value = botao.dataset.email;
+        openModal('modalEditarUsuario');
+    }
+
     // --- Salva as permissões (checkboxes) de um usuário, sem recarregar a página ---
     function salvarPermissoes(evento, userId) {
         evento.preventDefault();
@@ -4031,8 +4074,9 @@ HTML_ADMIN = r"""
         .then(data => {
             const botao = form.querySelector('button[type="submit"]');
             if (data.sucesso) {
-                botao.textContent = 'Salvo';
-                setTimeout(() => { botao.textContent = 'Salvar'; }, 1500);
+                botao.classList.add('salvo');
+                botao.title = 'Permissões salvas';
+                setTimeout(() => { botao.classList.remove('salvo'); botao.title = 'Salvar permissões'; }, 1500);
             } else {
                 alert('Erro ao salvar permissões: ' + (data.mensagem || 'tente novamente.'));
             }
@@ -4765,6 +4809,14 @@ def admin_register():
 CONVITE_HORAS = 48
 
 
+def _erro_nome_email(nome, email):
+    if not nome or len(nome) > 120:
+        return 'Informe o nome.'
+    if len(email) > 254 or not re.fullmatch(r'[^@\s,;<>"]+@[^@\s,;<>"]+\.[^@\s,;<>"]+', email):
+        return 'Informe um e-mail válido.'
+    return None
+
+
 def _enviar_convite(nome, email, link):
     msg = MIMEMultipart()
     msg['From'] = SMTP_USER
@@ -4806,10 +4858,9 @@ def novo_usuario():
     preenchido = dict(nome=nome, email=email, marcadas=marcadas)
     if set(marcadas) - set(permitidas):
         return responder(403, erro='Você só pode conceder as permissões que também tem.', **preenchido)
-    if not nome or len(nome) > 120:
-        return responder(400, erro='Informe o nome.', **preenchido)
-    if len(email) > 254 or not re.fullmatch(r'[^@\s,;<>"]+@[^@\s,;<>"]+\.[^@\s,;<>"]+', email):
-        return responder(400, erro='Informe um e-mail válido.', **preenchido)
+    erro = _erro_nome_email(nome, email)
+    if erro:
+        return responder(400, erro=erro, **preenchido)
     token = secrets.token_urlsafe(32)
     colunas = ['nome', 'email', 'senha_hash', 'token_ativacao', 'token_expira', 'ativo', 'eh_master', *marcadas]
     # A senha aleatória nunca é exibida. A pessoa define a sua pelo link.
@@ -4954,6 +5005,36 @@ def toggle_usuario(user_id):
 
     conn.close()
     return redirect('/admin')
+
+@bancos_bp.route('/admin/usuarios/editar', methods=['POST'])
+def editar_usuario():
+    if not session.get('logged_in') or not session.get('eh_master'):
+        return "Acesso Negado", 403
+    user_id = request.form.get('user_id', type=int)
+    nome = ' '.join(request.form.get('nome', '').split())
+    email = request.form.get('email', '').strip().lower()
+    erro = _erro_nome_email(nome, email)
+    if erro:
+        return redirect(url_for('bancos.admin_painel', erro=erro))
+    try:
+        with closing(get_db_connection()) as conn, conn:
+            atual = conn.execute('SELECT nome, email FROM usuarios WHERE id = ? AND eh_master = 0', (user_id,)).fetchone()
+            if not atual:
+                return redirect(url_for('bancos.admin_painel', erro='Usuário não encontrado.'))
+            if conn.execute('SELECT 1 FROM usuarios WHERE LOWER(email) = ? AND id <> ?', (email, user_id)).fetchone():
+                raise sqlite3.IntegrityError
+            conn.execute('UPDATE usuarios SET nome = ?, email = ? WHERE id = ?', (nome, email, user_id))
+            if email != atual['email'].lower():
+                # O link de senha já enviado foi para o endereço antigo.
+                conn.execute('UPDATE usuarios SET token_ativacao = NULL, token_expira = NULL WHERE id = ?', (user_id,))
+    except sqlite3.IntegrityError:
+        return redirect(url_for('bancos.admin_painel', erro='Este e-mail já está cadastrado para outro usuário.'))
+    registrar_acao_admin('editar_usuario', {
+        'usuario_id': user_id, 'nome_anterior': atual['nome'], 'email_anterior': atual['email'],
+        'nome': nome, 'email': email,
+    })
+    return redirect(url_for('bancos.admin_painel', sucesso='Usuário atualizado com sucesso!'))
+
 
 @bancos_bp.route('/admin/usuarios/permissoes', methods=['POST'])
 def salvar_permissoes_usuario():
