@@ -111,7 +111,14 @@ PAGINAS_PUBLICAS = {
     'bancos.rota_relatorio_clientes_lojas', 'bancos.agentes', 'bancos.agentes_dados',
     # Escala de Trabalho: leitura pública; o PUT (bancos.api_escala_salvar) exige login.
     'bancos.escala', 'bancos.api_escala', 'bancos.api_feriados',
+    'bancos.favicon',
 }
+
+
+@bancos_bp.route('/favicon.ico')
+def favicon():
+    # O navegador pede este endereço nas páginas que não declaram um ícone.
+    return current_app.send_static_file('favicon.ico')
 
 
 @bancos_bp.before_request

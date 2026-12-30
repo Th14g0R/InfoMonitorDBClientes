@@ -281,6 +281,13 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
         self.assertNotIn('definir-senha', self.app.test_client().get(
             '/admin/redefinir-senha/' + novo['token_ativacao']).headers.get('Location', ''))
 
+    def test_favicon_abre_sem_login(self):
+        cliente = self.app.test_client()
+        icone = cliente.get('/favicon.ico')
+        self.addCleanup(icone.close)
+        self.assertEqual(icone.status_code, 200)
+        self.assertEqual(icone.data[:4], b'\x00\x00\x01\x00')
+
     def test_master_edita_nome_e_email(self):
         with closing(self.bancos.get_db_connection()) as conn, conn:
             uid = conn.execute("INSERT INTO usuarios(nome,email,senha_hash,ativo,token_ativacao) VALUES('Ana','ana@example.invalid','x',1,'tok')").lastrowid
