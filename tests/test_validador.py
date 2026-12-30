@@ -281,6 +281,41 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
         self.assertNotIn('definir-senha', self.app.test_client().get(
             '/admin/redefinir-senha/' + novo['token_ativacao']).headers.get('Location', ''))
 
+    def test_master_edita_nome_e_email(self):
+        with closing(self.bancos.get_db_connection()) as conn, conn:
+            uid = conn.execute("INSERT INTO usuarios(nome,email,senha_hash,ativo,token_ativacao) VALUES('Ana','ana@example.invalid','x',1,'tok')").lastrowid
+            em_uso, mestre = (conn.execute('SELECT email FROM usuarios WHERE id=?', (i,)).fetchone()[0]
+                              for i in (self.operador_id, self.master_id))
+
+        def limpar():
+            with closing(self.bancos.get_db_connection()) as conn, conn:
+                conn.execute('DELETE FROM usuarios WHERE id=?', (uid,))
+        self.addCleanup(limpar)
+
+        def editar(cliente, user_id=uid, **dados):
+            self.seguranca._rate_limit_store.clear()
+            cliente.get('/cnpj')
+            with cliente.session_transaction() as sessao:
+                token = sessao['_csrf_token']
+            return cliente.post('/admin/usuarios/editar', data={'csrf_token': token, 'user_id': user_id, **dados})
+
+        def linha(user_id=uid):
+            with closing(self.bancos.get_db_connection()) as conn:
+                return tuple(conn.execute('SELECT nome,email,token_ativacao FROM usuarios WHERE id=?', (user_id,)).fetchone())
+        self.addCleanup(self.seguranca._rate_limit_store.clear)
+        master = self._cliente_logado(self.master_id, True)
+        self.assertEqual(editar(self._cliente_logado(self.operador_id), nome='X', email='x@example.invalid').status_code, 403)
+        for dados in (dict(nome='', email='ana@example.invalid'), dict(nome='Ana', email='invalido'),
+                      dict(nome='Ana', email=em_uso.upper())):
+            self.assertIn('erro=', editar(master, **dados).location)
+        self.assertEqual(linha(), ('Ana', 'ana@example.invalid', 'tok'))
+        self.assertIn('erro=', editar(master, self.master_id, nome='X', email='x@example.invalid').location)
+        self.assertEqual(linha(self.master_id)[1], mestre)
+        self.assertIn('sucesso=', editar(master, nome=' Ana  Lima ', email='ana@example.invalid').location)
+        self.assertEqual(linha(), ('Ana Lima', 'ana@example.invalid', 'tok'))
+        self.assertIn('sucesso=', editar(master, nome='Ana Lima', email='Nova.Ana@Example.invalid').location)
+        self.assertEqual(linha(), ('Ana Lima', 'nova.ana@example.invalid', None))
+
     def test_admin_liga_cada_permissao_ao_salvar_da_linha(self):
         with patch.object(self.bancos, 'SERVIDORES', {'DB01': {'ip': '192.0.2.1', 'porta_fb': '3050'}}), \
                 patch.object(self.bancos, 'ler_databases_conf_remoto_estruturado', return_value={'ok': False, 'erro': 'x'}), \
