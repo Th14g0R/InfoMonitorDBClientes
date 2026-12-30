@@ -3088,9 +3088,6 @@ HTML_ADMIN = r"""
         }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--cor-fundo); color: var(--cor-texto); margin: 0; padding: 20px; }
         .header { display: flex; justify-content: space-between; align-items: center; background: var(--cor-superficie); color: var(--cor-texto); padding: 15px 20px; border-radius: var(--raio); margin-bottom: 20px; border: 1px solid var(--cor-borda); }
-        /* A barra do site ocupa a largura toda, anulando o padding do body.admin-page (ui.css). */
-        .admin-page > .barra-site-admin { width: auto; margin: calc(-1 * var(--space-5, 20px)) calc(-1 * var(--space-5, 20px)) var(--space-4, 16px); }
-        @media (max-width: 700px) { .admin-page > .barra-site-admin { margin: calc(-1 * var(--space-3, 12px)) calc(-1 * var(--space-3, 12px)) var(--space-3, 12px); } }
         .header h2 { margin: 0; font-size: 1.3em; }
         .btn-voltar { background: var(--cor-superficie); color: var(--cor-primaria); border: 1px solid var(--cor-borda); text-decoration: none; padding: 8px 14px; border-radius: var(--raio); font-weight: 600; }
         .btn-voltar:hover { background: #eff6ff; color: var(--cor-primaria-escura); }
@@ -3166,6 +3163,52 @@ HTML_ADMIN = r"""
 <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v='layout-20261207-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='menu_navegacao.css', v='menu-20261217-1') }}">
 <script src="{{ url_for('static', filename='ui.js', v='menu-20261023-1') }}" defer></script>
+<style>
+    /* Layout compacto do admin: vem depois do ui.css e usa a mesma largura das demais páginas. */
+    body.admin-page { padding: 0 0 var(--space-5); }
+    .admin-page > .barra-site-admin { margin: 0 0 var(--space-3); }
+    .admin-page > #conteudo-principal { padding-inline: var(--recuo-pagina); }
+    .admin-page i.fa-solid { display: none; }
+    .admin-page .admin-header { flex-direction: row; align-items: center !important; justify-content: flex-start; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+    .admin-page .admin-header h2 { flex: 0 1 auto; font-size: var(--font-size-lg); }
+    .admin-page .admin-header-actions { flex: 0 0 auto; margin-left: auto; }
+    .admin-page .tabs { gap: var(--space-1); margin: 0; }
+    .admin-page .tab { padding: 4px 12px; font-size: var(--font-size-sm); }
+    .admin-page .card { padding: var(--space-3); margin: 0 0 var(--space-3) !important; }
+    .admin-page .card > h3 { margin: 0 0 var(--space-2) !important; font-size: var(--font-size-base); }
+    .admin-page .card-header, .admin-page .card-body { padding: 0 !important; }
+    .admin-page .card-header { margin-bottom: var(--space-2); font-weight: 700; }
+    .admin-page .row { gap: var(--space-2) var(--space-3); margin: 0; }
+    .admin-page .form-label { margin-bottom: 2px; font-size: var(--font-size-xs); }
+    .admin-page .form-control, .admin-page .form-select { min-height: 34px; height: 34px; padding: 4px 10px; font-size: var(--font-size-sm); }
+    .admin-page input[type="file"].form-control { padding: 2px 4px; }
+    .admin-page .btn { min-height: 34px; padding: 4px 12px; white-space: nowrap; }
+    .admin-page .btn-sm { min-height: 26px; padding: 2px 8px; }
+    .admin-page .admin-section-header { justify-content: space-between; gap: var(--space-2); padding: 6px var(--space-3); font-size: var(--font-size-sm); }
+    .admin-page .admin-card-body { padding: var(--space-2) 0 0 !important; }
+    .admin-page .table th, .admin-page .table td { padding: 4px 8px; font-size: var(--font-size-sm); }
+    .admin-page .campo-senha-api { display: flex; gap: var(--space-1); }
+    .admin-page .campo-senha-api .form-control { flex: 1 1 auto; min-width: 0; }
+    .admin-page .conf-viewer-container { padding: var(--space-2); font-size: .8rem; line-height: 1.35; }
+
+    /* Usuários: uma coluna por permissão e cada usuário em uma única linha. */
+    .admin-users-card .table { min-width: max-content; }
+    .admin-users-card .table td { white-space: nowrap; }
+    .admin-users-card .table th { font-size: var(--font-size-xs); line-height: 1.2; }
+    .admin-users-card .col-perm { padding-inline: 5px !important; text-align: center; }
+    .admin-users-card th.col-perm { width: 64px; min-width: 64px; }
+    .admin-users-card .col-perm label { display: flex; align-items: center; justify-content: center; min-height: 26px; cursor: pointer; }
+    .admin-users-card .col-nome { max-width: 170px; }
+    .admin-users-card .col-email { max-width: 245px; }
+    .admin-users-card .col-nome, .admin-users-card .col-email { overflow: hidden; text-overflow: ellipsis; }
+    .admin-users-card .col-acoes-usuario { width: 1px; }
+    .admin-users-card .admin-user-actions { display: flex; gap: var(--space-1); }
+    .admin-users-card .form-permissoes { display: inline-flex; margin: 0; }
+    .admin-users-card .badge { padding: 2px 6px; }
+    .admin-page .badge.bg-primary { background: #2563eb; color: #ffffff; }
+    /* Em telas menores a tabela rola, mas Salvar e as demais ações continuam à vista. */
+    @media (min-width: 900px) { .admin-users-card .col-acoes-usuario { position: sticky; right: 0; background: var(--cor-superficie); } }
+</style>
 </head>
 <body class="admin-page">
     <!-- Skip link para acessibilidade -->
@@ -3178,27 +3221,24 @@ HTML_ADMIN = r"""
         {% include 'menu_navegacao.html' %}
     </header>
 
+    <div id="conteudo-principal" role="main">
+
     <div class="header admin-header">
-        <h2><i class="fa-solid fa-database me-2"></i>Gestão Administrativa de Databases - {{ servidor_atual }}</h2>
+        <h2>Gestão de Databases</h2>
+        <!-- NAVEGAÇÃO DE SERVIDORES NA ADMIN -->
+        <div class="tabs">
+            {% for srv in servidores.keys() %}
+                <a href="/admin?servidor={{ srv }}" class="tab {% if srv == servidor_atual %}ativa{% endif %}"{% if srv == servidor_atual %} aria-current="page"{% endif %}>{{ srv }}</a>
+            {% endfor %}
+        </div>
         <div class="admin-header-actions">
             <!-- Botão de Gestão de Perfil / Alterar Senha -->
-            <button type="button" onclick="abrirModalPerfil()" class="btn btn-warning">
-                <i class="fa-solid fa-user-gear me-1"></i> Perfil
-            </button>
+            <button type="button" onclick="abrirModalPerfil()" class="btn btn-warning btn-sm">Perfil</button>
         </div>
     </div>
 
-    <div id="conteudo-principal" role="main">
-
     {% if msg_sucesso %}<div class="msg-sucesso">✅ {{ msg_sucesso }}</div>{% endif %}
     {% if msg_erro %}<div class="msg-erro">❌ {{ msg_erro }}</div>{% endif %}
-
-    <!-- NAVEGAÇÃO DE SERVIDORES NA ADMIN -->
-    <div class="tabs">
-        {% for srv in servidores.keys() %}
-            <a href="/admin?servidor={{ srv }}" class="tab {% if srv == servidor_atual %}ativa{% endif %}">{{ srv }}</a>
-        {% endfor %}
-    </div>
 
     <!-- FORMULÁRIO DE NOVO BANCO COM PREENCHIMENTO AUTOMÁTICO DO CAMINHO COM NOME DO ALIAS -->
     <div class="card">
@@ -3208,28 +3248,26 @@ HTML_ADMIN = r"""
             <input type="hidden" name="servidor" id="servidor" value="{{ servidor_atual }}">
             <input type="hidden" name="senha_confirmacao" class="campo-senha-confirmacao">
 
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label class="form-label fw-bold">Alias do Cliente:</label>
                 <input type="text" id="alias" name="alias" class="form-control" placeholder="ex: novaloja" oninput="atualizarCaminhoPadrao()" required autocomplete="off">
             </div>
 
-            <div class="col-md-8">
+            <div class="col-md-3">
                 <label class="form-label fw-bold">Pessoas / Responsáveis Envolvidos:</label>
                 <input type="text" id="envolvidos" name="envolvidos" class="form-control" placeholder="ex: João / Maria" required>
             </div>
 
-            <div class="col-md-6">
+            <div class="col-md-3">
                 <label for="modo_destino" class="form-label fw-bold">Pasta de destino:</label>
                 <select name="modo_destino" id="modo_destino" class="form-select">
                     <option value="alias">Usar pasta com o nome do alias</option>
                     <option value="existente">Selecionar uma pasta existente</option>
                 </select>
-                <small class="text-muted">A pasta do alias será criada somente se ainda não existir.</small>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-3">
                 <label for="nome_arquivo" class="form-label fw-bold">Nome do banco no destino:</label>
                 <input type="text" id="nome_arquivo" name="nome_arquivo" class="form-control" value="dados.fdb" required maxlength="150">
-                <small class="text-muted">Use outro nome para adicionar um banco à mesma pasta.</small>
             </div>
             <div class="col-12" id="pastasExistentes" hidden>
                 <label for="pasta_destino" class="form-label fw-bold">Pastas do servidor:</label>
@@ -3243,22 +3281,22 @@ HTML_ADMIN = r"""
                 </div>
                 <small id="statusPastas" class="text-muted" role="status"></small>
             </div>
-            <div class="col-12">
+            <div class="col-md-5">
                 <label for="caminho" class="form-label fw-bold">Caminho final do banco:</label>
                 <input type="text" id="caminho" name="caminho" class="form-control bg-light" readonly required placeholder="Informe o alias ou selecione a pasta">
-                <small class="text-muted">Arquivos existentes não serão substituídos. Para cadastrar um arquivo já no servidor, deixe o envio vazio.</small>
             </div>
 
-            <div class="col-12">
-                <label class="form-label fw-bold">Enviar arquivo de banco (.fdb) [Opcional]:</label>
+            <div class="col-md-4">
+                <label for="arquivo_fdb" class="form-label fw-bold">Enviar arquivo de banco (.fdb) [Opcional]:</label>
                 <input type="file" name="arquivo_fdb" id="arquivo_fdb" class="form-control" accept=".fdb">
             </div>
         
-            <div class="col-12 text-end">
-                <button type="submit" class="btn btn-primary fw-bold">
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary fw-bold w-100">
                     <i class="fa-solid fa-plus me-1"></i> Adicionar Alias
                 </button>
             </div>
+            <div class="col-12"><small class="text-muted">A pasta do alias só é criada se ainda não existir; use outro nome de banco para adicionar à mesma pasta. Arquivos existentes não são substituídos: para cadastrar um que já está no servidor, deixe o envio vazio.</small></div>
         </form>
     </div>
 
@@ -3288,8 +3326,8 @@ HTML_ADMIN = r"""
     {% if session.get('eh_master') %}
     <div class="card admin-users-card shadow-sm mb-4" id="usuarios">
         <div class="admin-section-header">
-            <i class="fa-solid fa-users-gear me-2"></i>Gestão de Usuários e Permissões do Sistema (Master)
-            <a href="/admin/usuarios/novo" class="btn btn-sm btn-primary" style="margin-left: 12px;">Novo usuário</a>
+            <i class="fa-solid fa-users-gear me-2"></i><span>Gestão de Usuários e Permissões do Sistema (Master)</span>
+            <a href="/admin/usuarios/novo" class="btn btn-sm btn-primary">Novo usuário</a>
         </div>
         <div class="admin-card-body">
             <div class="table-responsive">
@@ -3299,25 +3337,19 @@ HTML_ADMIN = r"""
                         <th>ID</th>
                         <th>Nome</th>
                         <th>E-mail</th>
-                        <th>Tipo</th>
                         <th>Status</th>
-                        <th>Acessos</th>
-                        <th>Ações</th>
+                        {% for chave, descricao in permissoes.items() %}
+                        <th class="col-perm" title="{{ descricao }}">{{ rotulos_permissoes[chave] }}</th>
+                        {% endfor %}
+                        <th class="col-acoes-usuario">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for u in usuarios_lista %}
                     <tr>
                         <td>{{ u.id }}</td>
-                        <td><strong>{{ u.nome|nome_pessoa }}</strong></td>
-                        <td>{{ u.email }}</td>
-                        <td>
-                            {% if u.eh_master %}
-                                <span class="badge bg-danger">Master</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Usuário</span>
-                            {% endif %}
-                        </td>
+                        <td class="col-nome" title="{{ u.nome|nome_pessoa }}"><strong>{{ u.nome|nome_pessoa }}</strong></td>
+                        <td class="col-email" title="{{ u.email }}">{{ u.email }}</td>
                         <td>
                             {% if u.ativo %}
                                 <span class="badge bg-success">Ativo</span>
@@ -3325,24 +3357,20 @@ HTML_ADMIN = r"""
                                 <span class="badge bg-danger">Inativo</span>
                             {% endif %}
                         </td>
-                        <td>
-                            {% if u.eh_master %}
-                                <span class="text-muted small">Acesso total</span>
-                            {% else %}
-                                <form class="form-permissoes" data-user-id="{{ u.id }}" onsubmit="return salvarPermissoes(event, {{ u.id }})">
-                                    {% for chave, descricao in permissoes.items() %}
-                                    <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="{{ chave }}" id="{{ chave }}_{{ u.id }}" {% if u[chave] %}checked{% endif %}>
-                                        <label class="form-check-label small" for="{{ chave }}_{{ u.id }}" title="{{ descricao }}">{{ rotulos_permissoes[chave] }}</label>
-                                    </div>
-                                    {% endfor %}
-                                    <button type="submit" class="btn btn-sm btn-outline-primary ms-1">💾</button>
-                                </form>
-                            {% endif %}
-                        </td>
-                        <td>
+                        {% if u.eh_master %}
+                        <td colspan="{{ permissoes|length }}" class="text-muted"><span class="badge bg-danger">Master</span> Acesso total</td>
+                        {% else %}
+                        {% for chave in permissoes %}
+                        <td class="col-perm"><label title="{{ rotulos_permissoes[chave] }}"><input class="form-check-input" type="checkbox" form="permissoes_{{ u.id }}" name="{{ chave }}" id="{{ chave }}_{{ u.id }}" aria-label="{{ rotulos_permissoes[chave] }} para {{ u.nome|nome_pessoa }}" {% if u[chave] %}checked{% endif %}></label></td>
+                        {% endfor %}
+                        {% endif %}
+                        <td class="col-acoes-usuario">
                             {% if not u.eh_master %}
                                 <div class="acoes-container admin-user-actions">
+                                <form class="form-permissoes" id="permissoes_{{ u.id }}" data-user-id="{{ u.id }}" onsubmit="return salvarPermissoes(event, {{ u.id }})">
+                                    <button type="submit" class="btn btn-sm btn-primary" title="Salvar as permissões desta linha">Salvar</button>
+                                </form>
+
                                 <!-- Botão Toggle Ativo/Inativo -->
                                 <form action="/admin/usuarios/toggle/{{ u.id }}" method="POST" class="form-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit"  class="btn btn-sm {% if u.ativo %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
                                     {% if u.ativo %}Inativar{% else %}Ativar{% endif %}
@@ -3403,8 +3431,8 @@ HTML_ADMIN = r"""
             <span><i class="fa-solid fa-cloud-arrow-down me-2"></i>Integração API InfoBrasil (Sincronização de Lojas)</span>
             <span class="badge bg-primary">Master</span>
         </div>
-        <div class="admin-card-body" style="padding: 20px;">
-            <p class="text-muted small mb-3">
+        <div class="admin-card-body">
+            <p class="text-muted small mb-2">
                 Configure as credenciais de acesso da API InfoBrasil para enriquecimento diário automático dos dados de lojas (CodInfo e Situação) via CNPJ. As credenciais são salvas de forma segura no arquivo <code>.env</code>.
             </p>
             <form id="formConfigApi" onsubmit="return salvarConfigApi(event)">
@@ -3419,10 +3447,10 @@ HTML_ADMIN = r"""
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-bold small">Senha (Password)</label>
-                        <div class="input-group input-group-sm">
+                        <div class="campo-senha-api">
                             <input type="password" id="api_senha" class="form-control" value="{{ api_config.senha if api_config else '' }}" placeholder="Digite a senha" required autocomplete="off">
                             <button class="btn btn-outline-secondary" type="button" onclick="toggleSenhaApi()" title="Mostrar/Ocultar Senha">
-                                <i class="fa-solid fa-eye" id="iconeSenhaApi"></i>
+                                <i class="fa-solid fa-eye" id="iconeSenhaApi"></i>Ver
                             </button>
                         </div>
                     </div>
@@ -3991,7 +4019,8 @@ HTML_ADMIN = r"""
         evento.preventDefault();
         const form = evento.target;
         const payload = { user_id: userId };
-        form.querySelectorAll('input[type="checkbox"]').forEach(chk => { payload[chk.name] = chk.checked; });
+        // As caixas ficam nas outras colunas da linha, ligadas pelo atributo form.
+        Array.from(form.elements).filter(campo => campo.type === 'checkbox').forEach(chk => { payload[chk.name] = chk.checked; });
 
         csrfFetch('/admin/usuarios/permissoes', {
             method: 'POST',
@@ -4002,8 +4031,8 @@ HTML_ADMIN = r"""
         .then(data => {
             const botao = form.querySelector('button[type="submit"]');
             if (data.sucesso) {
-                botao.textContent = '✅';
-                setTimeout(() => { botao.textContent = '💾'; }, 1500);
+                botao.textContent = 'Salvo';
+                setTimeout(() => { botao.textContent = 'Salvar'; }, 1500);
             } else {
                 alert('Erro ao salvar permissões: ' + (data.mensagem || 'tente novamente.'));
             }
