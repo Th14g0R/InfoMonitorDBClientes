@@ -281,6 +281,16 @@ class ValidadorMenuIntegrationTest(unittest.TestCase):
         self.assertNotIn('definir-senha', self.app.test_client().get(
             '/admin/redefinir-senha/' + novo['token_ativacao']).headers.get('Location', ''))
 
+    def test_admin_liga_cada_permissao_ao_salvar_da_linha(self):
+        with patch.object(self.bancos, 'SERVIDORES', {'DB01': {'ip': '192.0.2.1', 'porta_fb': '3050'}}), \
+                patch.object(self.bancos, 'ler_databases_conf_remoto_estruturado', return_value={'ok': False, 'erro': 'x'}), \
+                patch.object(self.bancos, 'obter_dados_servidor_linux', return_value=([], 0, [])):
+            html = self._cliente_logado(self.master_id, True).get('/admin').text
+        formulario = f'permissoes_{self.operador_id}'
+        self.assertEqual(html.count(f'id="{formulario}"'), 1)
+        for chave in self.bancos.PERMISSOES_DISPONIVEIS:
+            self.assertRegex(html, rf'form="{formulario}" name="{chave}"')
+
     def test_cadastro_de_usuario_delegado(self):
         def limpar():
             with closing(self.bancos.get_db_connection()) as conn, conn:
